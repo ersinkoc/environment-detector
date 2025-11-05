@@ -330,19 +330,19 @@ describe('PluginManagerImpl', () => {
     it('should handle clear by calling remove for each plugin', async () => {
       const plugin1 = new MockPlugin('plugin-1');
       const plugin2 = new MockPlugin('plugin-2');
-      
+
       await manager.use(plugin1);
       await manager.use(plugin2);
-      
+
       const removeSpy = jest.spyOn(manager, 'remove');
-      
-      manager.clear();
-      
+
+      await manager.clear();
+
       // Clear should call remove for each plugin
       expect(removeSpy).toHaveBeenCalledTimes(2);
       expect(removeSpy).toHaveBeenCalledWith('plugin-1');
       expect(removeSpy).toHaveBeenCalledWith('plugin-2');
-      
+
       removeSpy.mockRestore();
     });
 

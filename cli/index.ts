@@ -57,21 +57,29 @@ class CLI {
 
   private parseArgs(): void {
     const args = process.argv.slice(2);
-    
+
     for (let i = 0; i < args.length; i++) {
       const arg = args[i];
-      
+
       switch (arg) {
         case '--json':
           this.options.json = true;
           break;
         case '--check':
+          if (i + 1 >= args.length || args[i + 1].startsWith('--')) {
+            console.error('Error: --check requires a value');
+            process.exit(1);
+          }
           this.options.check = args[++i];
           break;
         case '--list':
           this.options.list = true;
           break;
         case '--plugin':
+          if (i + 1 >= args.length || args[i + 1].startsWith('--')) {
+            console.error('Error: --plugin requires a path');
+            process.exit(1);
+          }
           this.options.plugin = args[++i];
           break;
         case '--verbose':
@@ -131,10 +139,24 @@ Exit codes:
 
   private showVersion(): void {
     try {
-      const packageJson = JSON.parse(
-        fs.readFileSync(path.join(__dirname, '..', 'package.json'), 'utf8')
-      );
-      console.log(packageJson.version);
+      // Try multiple paths to find package.json
+      // In development: cli/ -> ../package.json
+      // In production (built): dist/cli/ -> ../../package.json
+      const possiblePaths = [
+        path.join(__dirname, '..', '..', 'package.json'),  // dist/cli -> root
+        path.join(__dirname, '..', 'package.json'),        // cli -> root
+      ];
+
+      for (const pkgPath of possiblePaths) {
+        if (fs.existsSync(pkgPath)) {
+          const packageJson = JSON.parse(fs.readFileSync(pkgPath, 'utf8'));
+          console.log(packageJson.version);
+          return;
+        }
+      }
+
+      // Fallback: use the VERSION constant from the source
+      console.log(this.env.getVersion());
     } catch {
       console.log('Unknown version');
     }
