@@ -19,9 +19,11 @@ class EnvironmentDetector {
   private privilegeDetector = new PrivilegeDetector();
   private pluginManager = PluginManagerImpl.getInstance();
   private cache = Cache.getInstance();
+  private isAsyncMode = false;
 
   constructor(options?: DetectorOptions) {
     if (options) {
+      this.isAsyncMode = options.async === true;
       this.osDetector = new OSDetector(options);
       this.containerDetector = new ContainerDetector(options);
       this.ciDetector = new CIDetector(options);
@@ -30,13 +32,22 @@ class EnvironmentDetector {
       this.modeDetector = new EnvironmentModeDetector(options);
       this.privilegeDetector = new PrivilegeDetector(options);
 
-      if (options.cache === false) {
-        this.cache.disable();
-      }
+      // NOTE: We don't globally disable cache here because Cache is a singleton
+      // shared across all instances. Each detector respects its own options.cache
+      // setting, so global cache control is not needed per-instance.
+    }
+  }
+
+  private assertSyncMode(methodName: string): void {
+    if (this.isAsyncMode) {
+      throw new Error(
+        `${methodName} cannot be used in async mode. Use getEnvironmentInfoAsync() instead or create an instance without async option.`
+      );
     }
   }
 
   public getEnvironmentInfo(): EnvironmentInfo {
+    this.assertSyncMode('getEnvironmentInfo');
     return {
       os: this.osDetector.detect() as any,
       container: this.containerDetector.detect() as any,
@@ -64,54 +75,67 @@ class EnvironmentDetector {
 
   // Convenience getters for individual detections
   public get isWindows(): boolean {
+    this.assertSyncMode('isWindows getter');
     return (this.osDetector.detect() as any).isWindows;
   }
 
   public get isMacOS(): boolean {
+    this.assertSyncMode('isMacOS getter');
     return (this.osDetector.detect() as any).isMacOS;
   }
 
   public get isLinux(): boolean {
+    this.assertSyncMode('isLinux getter');
     return (this.osDetector.detect() as any).isLinux;
   }
 
   public get isWSL(): boolean {
+    this.assertSyncMode('isWSL getter');
     return (this.containerDetector.detect() as any).isWSL;
   }
 
   public get isDocker(): boolean {
+    this.assertSyncMode('isDocker getter');
     return (this.containerDetector.detect() as any).isDocker;
   }
 
   public get isKubernetes(): boolean {
+    this.assertSyncMode('isKubernetes getter');
     return (this.containerDetector.detect() as any).isKubernetes;
   }
 
   public get isContainer(): boolean {
+    this.assertSyncMode('isContainer getter');
     return (this.containerDetector.detect() as any).isContainer;
   }
 
   public get isCI(): boolean {
+    this.assertSyncMode('isCI getter');
     return (this.ciDetector.detect() as any).isCI;
   }
 
   public get isCloud(): boolean {
+    this.assertSyncMode('isCloud getter');
     return (this.cloudDetector.detect() as any).isCloud;
   }
 
   public get isServerless(): boolean {
+    this.assertSyncMode('isServerless getter');
     return (this.cloudDetector.detect() as any).isServerless;
   }
 
   public get isElevated(): boolean {
+    this.assertSyncMode('isElevated getter');
     return (this.privilegeDetector.detect() as any).isElevated;
   }
 
   public get isRoot(): boolean {
+    this.assertSyncMode('isRoot getter');
     return (this.privilegeDetector.detect() as any).isRoot;
   }
 
   public get isAdmin(): boolean {
+    this.assertSyncMode('isAdmin getter');
     return (this.privilegeDetector.detect() as any).isAdmin;
   }
 

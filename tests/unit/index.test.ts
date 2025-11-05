@@ -138,10 +138,12 @@ describe('EnvironmentDetector', () => {
       expect(PrivilegeDetector).toHaveBeenCalledWith(options);
     });
 
-    it('should disable cache when cache option is false', () => {
+    it('should not globally disable cache when cache option is false', () => {
+      // Bug fix: cache option is per-detector, shouldn't affect global Cache singleton
       new EnvironmentDetector({ cache: false });
-      
-      expect(mockCache.disable).toHaveBeenCalled();
+
+      // Global cache disable should NOT be called
+      expect(mockCache.disable).not.toHaveBeenCalled();
     });
   });
 

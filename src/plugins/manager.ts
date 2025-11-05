@@ -59,10 +59,12 @@ export class PluginManagerImpl implements PluginManager {
     return Array.from(this.plugins.values());
   }
 
-  public clear(): void {
-    for (const pluginName of this.plugins.keys()) {
+  public async clear(): Promise<void> {
+    // Create array from keys to avoid modifying map during iteration
+    const pluginNames = Array.from(this.plugins.keys());
+    for (const pluginName of pluginNames) {
       try {
-        this.remove(pluginName);
+        await this.remove(pluginName);
       } catch (error) {
         console.error(`Error removing plugin '${pluginName}':`, error);
       }

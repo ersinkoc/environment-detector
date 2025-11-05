@@ -153,8 +153,12 @@ export class CloudDetector extends BaseDetector<CloudInfo> {
 
   private detectCloudflareWorkers(): boolean {
     // Cloudflare Workers specific detection
-    if (typeof global !== 'undefined' && 'caches' in global && 'default' in (global as any).caches) {
-      return true;
+    if (typeof global !== 'undefined' && 'caches' in global) {
+      const globalAny = global as any;
+      // Check if caches is not null/undefined before using 'in' operator
+      if (globalAny.caches && typeof globalAny.caches === 'object' && 'default' in globalAny.caches) {
+        return true;
+      }
     }
 
     // Check for Cloudflare-specific globals (in a try-catch for safety)

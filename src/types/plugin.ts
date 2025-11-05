@@ -22,9 +22,9 @@ export interface PluginContext {
 export type EventHandler = (data?: unknown) => void | Promise<void>;
 
 export interface PluginManager {
-  use(plugin: Plugin): void;
-  remove(pluginName: string): void;
+  use(plugin: Plugin): Promise<void>;
+  remove(pluginName: string): Promise<void>;
   get(pluginName: string): Plugin | undefined;
   getAll(): Plugin[];
-  clear(): void;
+  clear(): Promise<void>;
 }
