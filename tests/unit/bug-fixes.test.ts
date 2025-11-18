@@ -256,4 +256,231 @@ describe('Bug Fix Regression Tests', () => {
       expect(result.provider).toBe('cloudflare-workers');
     });
   });
+
+  /**
+   * BUG #7: Plugin use() Method Missing Async Handling
+   *
+   * Found during comprehensive bug analysis on 2025-11-18
+   * Severity: HIGH
+   * Category: Functional - Async/Promise Handling
+   * File: src/index.ts:143-145
+   *
+   * Before fix: use() method didn't await async pluginManager.use()
+   * After fix: Made use() async and properly awaits the operation
+   */
+  describe('Bug #7: Plugin use() async handling', () => {
+    let detector: EnvironmentDetector;
+
+    beforeEach(() => {
+      detector = new EnvironmentDetector();
+    });
+
+    it('should await async plugin installation', async () => {
+      let installed = false;
+      let installStarted = false;
+
+      const asyncPlugin = {
+        name: 'async-test-plugin',
+        version: '1.0.0',
+        detectors: [],
+        install: async () => {
+          installStarted = true;
+          await new Promise(resolve => setTimeout(resolve, 50));
+          installed = true;
+        }
+      };
+
+      // Call use() - should await installation
+      await detector.use(asyncPlugin);
+
+      // After awaiting, plugin should be fully installed
+      expect(installStarted).toBe(true);
+      expect(installed).toBe(true);
+    });
+
+    it('should propagate errors from async plugin installation', async () => {
+      const errorPlugin = {
+        name: 'error-plugin',
+        version: '1.0.0',
+        detectors: [],
+        install: async () => {
+          await new Promise(resolve => setTimeout(resolve, 10));
+          throw new Error('Installation failed');
+        }
+      };
+
+      // Should propagate the error
+      await expect(detector.use(errorPlugin)).rejects.toThrow('Installation failed');
+    });
+
+    it('should handle synchronous plugins correctly', async () => {
+      let installed = false;
+
+      const syncPlugin = {
+        name: 'sync-plugin',
+        version: '1.0.0',
+        detectors: [],
+        install: () => {
+          installed = true;
+        }
+      };
+
+      await detector.use(syncPlugin);
+      expect(installed).toBe(true);
+    });
+
+    it('should ensure plugin is ready before returning', async () => {
+      const events: string[] = [];
+
+      const plugin = {
+        name: 'event-plugin',
+        version: '1.0.0',
+        detectors: [],
+        install: async () => {
+          events.push('install-start');
+          await new Promise(resolve => setTimeout(resolve, 30));
+          events.push('install-end');
+        }
+      };
+
+      await detector.use(plugin);
+      events.push('after-use');
+
+      // Verify correct order: install should complete before use() returns
+      expect(events).toEqual(['install-start', 'install-end', 'after-use']);
+    });
+  });
+
+  /**
+   * BUG #8: Plugin removePlugin() Method Missing Async Handling
+   *
+   * Found during comprehensive bug analysis on 2025-11-18
+   * Severity: HIGH
+   * Category: Functional - Async/Promise Handling
+   * File: src/index.ts:147-149
+   *
+   * Before fix: removePlugin() method didn't await async pluginManager.remove()
+   * After fix: Made removePlugin() async and properly awaits the operation
+   */
+  describe('Bug #8: Plugin removePlugin() async handling', () => {
+    let detector: EnvironmentDetector;
+
+    beforeEach(() => {
+      detector = new EnvironmentDetector();
+    });
+
+    it('should await async plugin uninstallation', async () => {
+      let uninstalled = false;
+      let uninstallStarted = false;
+
+      const asyncPlugin = {
+        name: 'async-uninstall-plugin',
+        version: '1.0.0',
+        detectors: [],
+        uninstall: async () => {
+          uninstallStarted = true;
+          await new Promise(resolve => setTimeout(resolve, 50));
+          uninstalled = true;
+        }
+      };
+
+      await detector.use(asyncPlugin);
+
+      // Reset flags
+      uninstalled = false;
+      uninstallStarted = false;
+
+      // Call removePlugin() - should await uninstallation
+      await detector.removePlugin('async-uninstall-plugin');
+
+      // After awaiting, plugin should be fully uninstalled
+      expect(uninstallStarted).toBe(true);
+      expect(uninstalled).toBe(true);
+    });
+
+    it('should propagate errors from async plugin uninstallation', async () => {
+      const errorPlugin = {
+        name: 'uninstall-error-plugin',
+        version: '1.0.0',
+        detectors: [],
+        uninstall: async () => {
+          await new Promise(resolve => setTimeout(resolve, 10));
+          throw new Error('Uninstallation failed');
+        }
+      };
+
+      await detector.use(errorPlugin);
+
+      // Should propagate the error
+      await expect(detector.removePlugin('uninstall-error-plugin')).rejects.toThrow(
+        'Uninstallation failed'
+      );
+    });
+
+    it('should handle synchronous uninstall correctly', async () => {
+      let uninstalled = false;
+
+      const syncPlugin = {
+        name: 'sync-uninstall-plugin',
+        version: '1.0.0',
+        detectors: [],
+        uninstall: () => {
+          uninstalled = true;
+        }
+      };
+
+      await detector.use(syncPlugin);
+      await detector.removePlugin('sync-uninstall-plugin');
+
+      expect(uninstalled).toBe(true);
+    });
+
+    it('should ensure plugin cleanup completes before returning', async () => {
+      const events: string[] = [];
+
+      const plugin = {
+        name: 'cleanup-plugin',
+        version: '1.0.0',
+        detectors: [],
+        uninstall: async () => {
+          events.push('uninstall-start');
+          await new Promise(resolve => setTimeout(resolve, 30));
+          events.push('uninstall-end');
+        }
+      };
+
+      await detector.use(plugin);
+      events.length = 0; // Clear events after install
+
+      await detector.removePlugin('cleanup-plugin');
+      events.push('after-remove');
+
+      // Verify correct order: uninstall should complete before removePlugin() returns
+      expect(events).toEqual(['uninstall-start', 'uninstall-end', 'after-remove']);
+    });
+
+    it('should handle full plugin lifecycle with async operations', async () => {
+      const lifecycle: string[] = [];
+
+      const fullPlugin = {
+        name: 'lifecycle-plugin',
+        version: '1.0.0',
+        detectors: [],
+        install: async () => {
+          lifecycle.push('install');
+          await new Promise(resolve => setTimeout(resolve, 20));
+        },
+        uninstall: async () => {
+          lifecycle.push('uninstall');
+          await new Promise(resolve => setTimeout(resolve, 20));
+        }
+      };
+
+      await detector.use(fullPlugin);
+      expect(lifecycle).toEqual(['install']);
+
+      await detector.removePlugin('lifecycle-plugin');
+      expect(lifecycle).toEqual(['install', 'uninstall']);
+    });
+  });
 });

@@ -267,17 +267,17 @@ describe('EnvironmentDetector', () => {
   });
 
   describe('plugin system', () => {
-    it('should use plugin', () => {
+    it('should use plugin', async () => {
       const plugin: Plugin = { name: 'test', version: '1.0.0', detectors: [] };
-      
-      detector.use(plugin);
-      
+
+      await detector.use(plugin);
+
       expect(mockPluginManager.use).toHaveBeenCalledWith(plugin);
     });
 
-    it('should remove plugin', () => {
-      detector.removePlugin('test-plugin');
-      
+    it('should remove plugin', async () => {
+      await detector.removePlugin('test-plugin');
+
       expect(mockPluginManager.remove).toHaveBeenCalledWith('test-plugin');
     });
   });
