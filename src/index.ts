@@ -140,12 +140,12 @@ class EnvironmentDetector {
   }
 
   // Plugin system
-  public use(plugin: any): void {
-    this.pluginManager.use(plugin);
+  public async use(plugin: any): Promise<void> {
+    await this.pluginManager.use(plugin);
   }
 
-  public removePlugin(pluginName: string): void {
-    this.pluginManager.remove(pluginName);
+  public async removePlugin(pluginName: string): Promise<void> {
+    await this.pluginManager.remove(pluginName);
   }
 
   // Cache management
