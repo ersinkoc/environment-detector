@@ -16,7 +16,7 @@ describe('ContainerDetector', () => {
   beforeEach(() => {
     detector = new ContainerDetector({ cache: false });
     jest.clearAllMocks();
-    
+
     // Default mocks
     mockOs.platform.mockReturnValue('linux');
     mockOs.hostname.mockReturnValue('localhost');
@@ -30,9 +30,9 @@ describe('ContainerDetector', () => {
   describe('Docker detection', () => {
     it('should detect Docker via .dockerenv file', () => {
       mockFileUtils.fileExists.mockImplementation((path) => path === '/.dockerenv');
-      
+
       const result = detector.detect() as any;
-      
+
       expect(result.isDocker).toBe(true);
       expect(result.isContainer).toBe(true);
       expect(result.containerType).toBe('docker');
@@ -45,9 +45,9 @@ describe('ContainerDetector', () => {
         }
         return null;
       });
-      
+
       const result = detector.detect() as any;
-      
+
       expect(result.isDocker).toBe(true);
       expect(result.isContainer).toBe(true);
       expect(result.containerType).toBe('docker');
@@ -60,9 +60,9 @@ describe('ContainerDetector', () => {
         }
         return null;
       });
-      
+
       const result = detector.detect() as any;
-      
+
       expect(result.isDocker).toBe(true);
       expect(result.isContainer).toBe(true);
       expect(result.containerType).toBe('docker');
@@ -72,9 +72,9 @@ describe('ContainerDetector', () => {
   describe('WSL detection', () => {
     it('should not detect WSL on Windows', () => {
       mockOs.platform.mockReturnValue('win32');
-      
+
       const result = detector.detect() as any;
-      
+
       expect(result.isWSL).toBe(false);
     });
 
@@ -83,9 +83,9 @@ describe('ContainerDetector', () => {
         if (key === 'WSL_DISTRO_NAME') return 'Ubuntu';
         return undefined;
       });
-      
+
       const result = detector.detect() as any;
-      
+
       expect(result.isWSL).toBe(true);
       expect(result.isContainer).toBe(true);
       expect(result.containerType).toBe('wsl');
@@ -99,9 +99,9 @@ describe('ContainerDetector', () => {
         }
         return null;
       });
-      
+
       const result = detector.detect() as any;
-      
+
       expect(result.isWSL).toBe(true);
       expect(result.isContainer).toBe(true);
       expect(result.containerType).toBe('wsl');
@@ -114,9 +114,9 @@ describe('ContainerDetector', () => {
         }
         return null;
       });
-      
+
       const result = detector.detect() as any;
-      
+
       expect(result.isWSL).toBe(true);
       expect(result.wslVersion).toBe(2);
       expect(result.containerType).toBe('wsl');
@@ -129,9 +129,9 @@ describe('ContainerDetector', () => {
         }
         return null;
       });
-      
+
       const result = detector.detect() as any;
-      
+
       expect(result.isWSL).toBe(true);
       expect(result.wslVersion).toBe(1);
       expect(result.containerType).toBe('wsl');
@@ -139,9 +139,9 @@ describe('ContainerDetector', () => {
 
     it('should detect WSL via WSLENV', () => {
       mockProcessUtils.hasEnv.mockImplementation((key) => key === 'WSLENV');
-      
+
       const result = detector.detect() as any;
-      
+
       expect(result.isWSL).toBe(true);
       expect(result.containerType).toBe('wsl');
     });
@@ -149,24 +149,22 @@ describe('ContainerDetector', () => {
 
   describe('Kubernetes detection', () => {
     it('should detect Kubernetes via service account directory', () => {
-      mockFileUtils.isDirectory.mockImplementation((path) => 
-        path === '/var/run/secrets/kubernetes.io'
+      mockFileUtils.isDirectory.mockImplementation(
+        (path) => path === '/var/run/secrets/kubernetes.io',
       );
-      
+
       const result = detector.detect() as any;
-      
+
       expect(result.isKubernetes).toBe(true);
       expect(result.isContainer).toBe(true);
       expect(result.containerType).toBe('kubernetes');
     });
 
     it('should detect Kubernetes via environment variables', () => {
-      mockProcessUtils.hasEnv.mockImplementation((key) => 
-        key === 'KUBERNETES_SERVICE_HOST'
-      );
-      
+      mockProcessUtils.hasEnv.mockImplementation((key) => key === 'KUBERNETES_SERVICE_HOST');
+
       const result = detector.detect() as any;
-      
+
       expect(result.isKubernetes).toBe(true);
       expect(result.isContainer).toBe(true);
       expect(result.containerType).toBe('kubernetes');
@@ -174,12 +172,12 @@ describe('ContainerDetector', () => {
 
     it('should detect Kubernetes via hostname pattern and token file', () => {
       mockOs.hostname.mockReturnValue('pod-abc-def-123');
-      mockFileUtils.fileExists.mockImplementation((path) => 
-        path === '/var/run/secrets/kubernetes.io/serviceaccount/token'
+      mockFileUtils.fileExists.mockImplementation(
+        (path) => path === '/var/run/secrets/kubernetes.io/serviceaccount/token',
       );
-      
+
       const result = detector.detect() as any;
-      
+
       expect(result.isKubernetes).toBe(true);
       expect(result.containerType).toBe('kubernetes');
     });
@@ -188,7 +186,7 @@ describe('ContainerDetector', () => {
   describe('No container detection', () => {
     it('should detect no container environment', () => {
       const result = detector.detect() as any;
-      
+
       expect(result.isContainer).toBe(false);
       expect(result.isDocker).toBe(false);
       expect(result.isWSL).toBe(false);
@@ -204,9 +202,9 @@ describe('ContainerDetector', () => {
         if (key === 'WSL_DISTRO_NAME') return 'Ubuntu';
         return undefined;
       });
-      
+
       const result = detector.detect() as any;
-      
+
       expect(result.containerType).toBe('docker');
       expect(result.isDocker).toBe(true);
       expect(result.isWSL).toBe(true);
@@ -219,7 +217,7 @@ describe('ContainerDetector', () => {
         if (key === 'WSL_DISTRO_NAME') return undefined;
         return undefined;
       });
-      
+
       mockFileUtils.readFile.mockImplementation((path) => {
         if (path === '/proc/version') {
           return 'Linux version 5.10.16.3-microsoft-standard-WSL2';
@@ -229,9 +227,9 @@ describe('ContainerDetector', () => {
         }
         return null;
       });
-      
+
       const result = detector.detect() as any;
-      
+
       expect(result.isWSL).toBe(true);
       expect(result.wslDistro).toBe('Ubuntu 20.04.3 LTS');
     });
@@ -248,7 +246,7 @@ describe('ContainerDetector', () => {
       mockProcessUtils.getEnv.mockReturnValue(undefined);
 
       const result = detector.detect() as any;
-      
+
       expect(result.isWSL).toBe(true);
       expect(result.wslVersion).toBe(2);
     });

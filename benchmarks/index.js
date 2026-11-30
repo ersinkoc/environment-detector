@@ -1,6 +1,6 @@
 // Performance benchmarks for environment-detector
-const env = require('../dist/cjs/index.js').default;
-const { EnvironmentDetector } = require('../dist/cjs/index.js');
+const env = require('..');
+const { EnvironmentDetector } = require('..');
 
 console.log('🚀 Performance Benchmarks');
 console.log('='.repeat(40));

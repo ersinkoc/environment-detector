@@ -96,36 +96,24 @@ describe('Bug Fix Regression Tests', () => {
     it('should throw error when using getters in async mode', () => {
       const detector = new EnvironmentDetector({ async: true });
 
-      expect(() => detector.isWindows).toThrow(
-        'isWindows getter cannot be used in async mode'
-      );
+      expect(() => detector.isWindows).toThrow('isWindows getter cannot be used in async mode');
 
-      expect(() => detector.isMacOS).toThrow(
-        'isMacOS getter cannot be used in async mode'
-      );
+      expect(() => detector.isMacOS).toThrow('isMacOS getter cannot be used in async mode');
 
-      expect(() => detector.isLinux).toThrow(
-        'isLinux getter cannot be used in async mode'
-      );
+      expect(() => detector.isLinux).toThrow('isLinux getter cannot be used in async mode');
 
-      expect(() => detector.isDocker).toThrow(
-        'isDocker getter cannot be used in async mode'
-      );
+      expect(() => detector.isDocker).toThrow('isDocker getter cannot be used in async mode');
 
-      expect(() => detector.isContainer).toThrow(
-        'isContainer getter cannot be used in async mode'
-      );
+      expect(() => detector.isContainer).toThrow('isContainer getter cannot be used in async mode');
 
-      expect(() => detector.isCI).toThrow(
-        'isCI getter cannot be used in async mode'
-      );
+      expect(() => detector.isCI).toThrow('isCI getter cannot be used in async mode');
     });
 
     it('should throw error when using getEnvironmentInfo in async mode', () => {
       const detector = new EnvironmentDetector({ async: true });
 
       expect(() => detector.getEnvironmentInfo()).toThrow(
-        'getEnvironmentInfo cannot be used in async mode'
+        'getEnvironmentInfo cannot be used in async mode',
       );
     });
 
@@ -285,9 +273,9 @@ describe('Bug Fix Regression Tests', () => {
         detectors: [],
         install: async () => {
           installStarted = true;
-          await new Promise(resolve => setTimeout(resolve, 50));
+          await new Promise((resolve) => setTimeout(resolve, 50));
           installed = true;
-        }
+        },
       };
 
       // Call use() - should await installation
@@ -304,9 +292,9 @@ describe('Bug Fix Regression Tests', () => {
         version: '1.0.0',
         detectors: [],
         install: async () => {
-          await new Promise(resolve => setTimeout(resolve, 10));
+          await new Promise((resolve) => setTimeout(resolve, 10));
           throw new Error('Installation failed');
-        }
+        },
       };
 
       // Should propagate the error
@@ -322,7 +310,7 @@ describe('Bug Fix Regression Tests', () => {
         detectors: [],
         install: () => {
           installed = true;
-        }
+        },
       };
 
       await detector.use(syncPlugin);
@@ -338,9 +326,9 @@ describe('Bug Fix Regression Tests', () => {
         detectors: [],
         install: async () => {
           events.push('install-start');
-          await new Promise(resolve => setTimeout(resolve, 30));
+          await new Promise((resolve) => setTimeout(resolve, 30));
           events.push('install-end');
-        }
+        },
       };
 
       await detector.use(plugin);
@@ -379,9 +367,9 @@ describe('Bug Fix Regression Tests', () => {
         detectors: [],
         uninstall: async () => {
           uninstallStarted = true;
-          await new Promise(resolve => setTimeout(resolve, 50));
+          await new Promise((resolve) => setTimeout(resolve, 50));
           uninstalled = true;
-        }
+        },
       };
 
       await detector.use(asyncPlugin);
@@ -404,16 +392,16 @@ describe('Bug Fix Regression Tests', () => {
         version: '1.0.0',
         detectors: [],
         uninstall: async () => {
-          await new Promise(resolve => setTimeout(resolve, 10));
+          await new Promise((resolve) => setTimeout(resolve, 10));
           throw new Error('Uninstallation failed');
-        }
+        },
       };
 
       await detector.use(errorPlugin);
 
       // Should propagate the error
       await expect(detector.removePlugin('uninstall-error-plugin')).rejects.toThrow(
-        'Uninstallation failed'
+        'Uninstallation failed',
       );
     });
 
@@ -426,7 +414,7 @@ describe('Bug Fix Regression Tests', () => {
         detectors: [],
         uninstall: () => {
           uninstalled = true;
-        }
+        },
       };
 
       await detector.use(syncPlugin);
@@ -444,9 +432,9 @@ describe('Bug Fix Regression Tests', () => {
         detectors: [],
         uninstall: async () => {
           events.push('uninstall-start');
-          await new Promise(resolve => setTimeout(resolve, 30));
+          await new Promise((resolve) => setTimeout(resolve, 30));
           events.push('uninstall-end');
-        }
+        },
       };
 
       await detector.use(plugin);
@@ -468,12 +456,12 @@ describe('Bug Fix Regression Tests', () => {
         detectors: [],
         install: async () => {
           lifecycle.push('install');
-          await new Promise(resolve => setTimeout(resolve, 20));
+          await new Promise((resolve) => setTimeout(resolve, 20));
         },
         uninstall: async () => {
           lifecycle.push('uninstall');
-          await new Promise(resolve => setTimeout(resolve, 20));
-        }
+          await new Promise((resolve) => setTimeout(resolve, 20));
+        },
       };
 
       await detector.use(fullPlugin);

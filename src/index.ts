@@ -1,4 +1,5 @@
-import type { EnvironmentInfo, DetectorOptions } from './types';
+import type { EnvironmentInfo, DetectorOptions, Detector } from './types';
+import type { Plugin } from './types/plugin';
 import { OSDetector } from './detectors/os';
 import { ContainerDetector } from './detectors/container';
 import { CIDetector } from './detectors/ci';
@@ -7,6 +8,7 @@ import { NodeDetector, EnvironmentModeDetector } from './detectors/node';
 import { PrivilegeDetector } from './detectors/privileges';
 import { PluginManagerImpl } from './plugins/manager';
 import { Cache } from './core/cache';
+import type { BaseDetector } from './core/detector';
 import { VERSION } from './version';
 
 class EnvironmentDetector {
@@ -41,21 +43,26 @@ class EnvironmentDetector {
   private assertSyncMode(methodName: string): void {
     if (this.isAsyncMode) {
       throw new Error(
-        `${methodName} cannot be used in async mode. Use getEnvironmentInfoAsync() instead or create an instance without async option.`
+        `${methodName} cannot be used in async mode. Use getEnvironmentInfoAsync() instead or create an instance without async option.`,
       );
     }
+  }
+
+  /** Runs a built-in detector; only called after assertSyncMode(), so the result is not a Promise. */
+  private run<T>(detector: BaseDetector<T>): T {
+    return detector.detect() as T;
   }
 
   public getEnvironmentInfo(): EnvironmentInfo {
     this.assertSyncMode('getEnvironmentInfo');
     return {
-      os: this.osDetector.detect() as any,
-      container: this.containerDetector.detect() as any,
-      ci: this.ciDetector.detect() as any,
-      cloud: this.cloudDetector.detect() as any,
-      node: this.nodeDetector.detect() as any,
-      privileges: this.privilegeDetector.detect() as any,
-      mode: this.modeDetector.detect() as any,
+      os: this.run(this.osDetector),
+      container: this.run(this.containerDetector),
+      ci: this.run(this.ciDetector),
+      cloud: this.run(this.cloudDetector),
+      node: this.run(this.nodeDetector),
+      privileges: this.run(this.privilegeDetector),
+      mode: this.run(this.modeDetector),
     };
   }
 
@@ -76,76 +83,95 @@ class EnvironmentDetector {
   // Convenience getters for individual detections
   public get isWindows(): boolean {
     this.assertSyncMode('isWindows getter');
-    return (this.osDetector.detect() as any).isWindows;
+    return this.run(this.osDetector).isWindows;
   }
 
   public get isMacOS(): boolean {
     this.assertSyncMode('isMacOS getter');
-    return (this.osDetector.detect() as any).isMacOS;
+    return this.run(this.osDetector).isMacOS;
   }
 
   public get isLinux(): boolean {
     this.assertSyncMode('isLinux getter');
-    return (this.osDetector.detect() as any).isLinux;
+    return this.run(this.osDetector).isLinux;
   }
 
   public get isWSL(): boolean {
     this.assertSyncMode('isWSL getter');
-    return (this.containerDetector.detect() as any).isWSL;
+    return this.run(this.containerDetector).isWSL;
   }
 
   public get isDocker(): boolean {
     this.assertSyncMode('isDocker getter');
-    return (this.containerDetector.detect() as any).isDocker;
+    return this.run(this.containerDetector).isDocker;
   }
 
   public get isKubernetes(): boolean {
     this.assertSyncMode('isKubernetes getter');
-    return (this.containerDetector.detect() as any).isKubernetes;
+    return this.run(this.containerDetector).isKubernetes;
   }
 
   public get isContainer(): boolean {
     this.assertSyncMode('isContainer getter');
-    return (this.containerDetector.detect() as any).isContainer;
+    return this.run(this.containerDetector).isContainer;
   }
 
   public get isCI(): boolean {
     this.assertSyncMode('isCI getter');
-    return (this.ciDetector.detect() as any).isCI;
+    return this.run(this.ciDetector).isCI;
   }
 
   public get isCloud(): boolean {
     this.assertSyncMode('isCloud getter');
-    return (this.cloudDetector.detect() as any).isCloud;
+    return this.run(this.cloudDetector).isCloud;
   }
 
   public get isServerless(): boolean {
     this.assertSyncMode('isServerless getter');
-    return (this.cloudDetector.detect() as any).isServerless;
+    return this.run(this.cloudDetector).isServerless;
   }
 
   public get isElevated(): boolean {
     this.assertSyncMode('isElevated getter');
-    return (this.privilegeDetector.detect() as any).isElevated;
+    return this.run(this.privilegeDetector).isElevated;
   }
 
   public get isRoot(): boolean {
     this.assertSyncMode('isRoot getter');
-    return (this.privilegeDetector.detect() as any).isRoot;
+    return this.run(this.privilegeDetector).isRoot;
   }
 
   public get isAdmin(): boolean {
     this.assertSyncMode('isAdmin getter');
-    return (this.privilegeDetector.detect() as any).isAdmin;
+    return this.run(this.privilegeDetector).isAdmin;
   }
 
-  // Plugin system
-  public async use(plugin: any): Promise<void> {
+  // Plugin system (plugins are registered process-wide, shared by every instance)
+  public async use(plugin: Plugin): Promise<void> {
     await this.pluginManager.use(plugin);
   }
 
   public async removePlugin(pluginName: string): Promise<void> {
     await this.pluginManager.remove(pluginName);
+  }
+
+  /** Installed plugins. */
+  public getPlugins(): Plugin[] {
+    return this.pluginManager.getAll();
+  }
+
+  /** A detector registered by an installed plugin, looked up by its `name`. */
+  public getPluginDetector<T = unknown>(name: string): Detector<T> | undefined {
+    return this.pluginManager.getContext().getDetector(name) as Detector<T> | undefined;
+  }
+
+  /** Runs every plugin-registered detector and returns the results keyed by detector name. */
+  public async getPluginResults(): Promise<Record<string, unknown>> {
+    const results: Record<string, unknown> = {};
+    for (const detector of this.pluginManager.getContext().getAllDetectors()) {
+      results[detector.name] = await detector.detect();
+    }
+    return results;
   }
 
   // Cache management
@@ -190,23 +216,23 @@ class EnvironmentDetector {
   public getEnvironmentSummary(): string {
     const info = this.getEnvironmentInfo();
     const parts: string[] = [info.os.type];
-    
+
     if (info.container.isContainer) {
       parts.push(info.container.containerType || 'container');
     }
-    
+
     if (info.ci.isCI) {
       parts.push('ci');
     }
-    
+
     if (info.cloud.isCloud) {
       parts.push('cloud');
     }
-    
+
     if (info.privileges.isElevated) {
       parts.push('elevated');
     }
-    
+
     return parts.join('+');
   }
 }

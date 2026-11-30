@@ -46,18 +46,18 @@ describe('BasePlugin', () => {
       const detector1 = new MockDetector();
       const detector2 = new MockDetector();
       detector2.name = 'mock-detector-2';
-      
+
       plugin.detectors = [detector1, detector2];
-      
+
       await plugin.install(context);
-      
+
       expect(context.getDetector('mock-detector')).toBe(detector1);
       expect(context.getDetector('mock-detector-2')).toBe(detector2);
     });
 
     it('should call onInstall hook with context', async () => {
       await plugin.install(context);
-      
+
       expect(plugin.installCalled).toBe(true);
       expect(plugin.installContext).toBe(context);
     });
@@ -68,9 +68,9 @@ describe('BasePlugin', () => {
         public readonly version = '1.0.0';
         public readonly detectors: Detector[] = [];
       }
-      
+
       const minimalPlugin = new MinimalPlugin();
-      
+
       await expect(minimalPlugin.install(context)).resolves.not.toThrow();
     });
   });
@@ -78,7 +78,7 @@ describe('BasePlugin', () => {
   describe('uninstall', () => {
     it('should call onUninstall hook', async () => {
       await plugin.uninstall();
-      
+
       expect(plugin.uninstallCalled).toBe(true);
     });
 
@@ -88,9 +88,9 @@ describe('BasePlugin', () => {
         public readonly version = '1.0.0';
         public readonly detectors: Detector[] = [];
       }
-      
+
       const minimalPlugin = new MinimalPlugin();
-      
+
       await expect(minimalPlugin.uninstall()).resolves.not.toThrow();
     });
   });
@@ -106,18 +106,18 @@ describe('PluginContextImpl', () => {
   describe('detector management', () => {
     it('should register and retrieve detectors', () => {
       const detector = new MockDetector();
-      
+
       context.registerDetector(detector);
-      
+
       expect(context.getDetector('mock-detector')).toBe(detector);
     });
 
     it('should unregister detectors', () => {
       const detector = new MockDetector();
       context.registerDetector(detector);
-      
+
       context.unregisterDetector('mock-detector');
-      
+
       expect(context.getDetector('mock-detector')).toBeUndefined();
     });
 
@@ -125,10 +125,10 @@ describe('PluginContextImpl', () => {
       const detector1 = new MockDetector();
       const detector2 = new MockDetector();
       detector2.name = 'mock-detector-2';
-      
+
       context.registerDetector(detector1);
       context.registerDetector(detector2);
-      
+
       const all = context.getAllDetectors();
       expect(all).toHaveLength(2);
       expect(all).toContain(detector1);
@@ -142,10 +142,10 @@ describe('PluginContextImpl', () => {
     it('should overwrite existing detector with same name', () => {
       const detector1 = new MockDetector();
       const detector2 = new MockDetector();
-      
+
       context.registerDetector(detector1);
       context.registerDetector(detector2);
-      
+
       expect(context.getDetector('mock-detector')).toBe(detector2);
     });
   });
@@ -153,32 +153,32 @@ describe('PluginContextImpl', () => {
   describe('event handling', () => {
     it('should register and emit events', () => {
       const handler = jest.fn();
-      
+
       context.on('test-event', handler);
       context.emit('test-event', { data: 'test' });
-      
+
       expect(handler).toHaveBeenCalledWith({ data: 'test' });
     });
 
     it('should handle multiple handlers for same event', () => {
       const handler1 = jest.fn();
       const handler2 = jest.fn();
-      
+
       context.on('test-event', handler1);
       context.on('test-event', handler2);
       context.emit('test-event', 'data');
-      
+
       expect(handler1).toHaveBeenCalledWith('data');
       expect(handler2).toHaveBeenCalledWith('data');
     });
 
     it('should remove event handlers', () => {
       const handler = jest.fn();
-      
+
       context.on('test-event', handler);
       context.off('test-event', handler);
       context.emit('test-event');
-      
+
       expect(handler).not.toHaveBeenCalled();
     });
 
@@ -192,18 +192,18 @@ describe('PluginContextImpl', () => {
       });
       const normalHandler = jest.fn();
       const consoleError = jest.spyOn(console, 'error').mockImplementation();
-      
+
       context.on('test-event', errorHandler);
       context.on('test-event', normalHandler);
-      
+
       context.emit('test-event');
-      
+
       expect(normalHandler).toHaveBeenCalled();
       expect(consoleError).toHaveBeenCalledWith(
         "Error in event handler for 'test-event':",
-        expect.any(Error)
+        expect.any(Error),
       );
-      
+
       consoleError.mockRestore();
     });
 
@@ -213,27 +213,27 @@ describe('PluginContextImpl', () => {
       });
       const normalHandler = jest.fn();
       const consoleError = jest.spyOn(console, 'error').mockImplementation();
-      
+
       context.on('test-event', errorHandler);
       context.on('test-event', normalHandler);
-      
+
       context.emit('test-event');
-      
+
       // Wait for async error to be caught
-      await new Promise(resolve => setTimeout(resolve, 10));
-      
+      await new Promise((resolve) => setTimeout(resolve, 10));
+
       expect(normalHandler).toHaveBeenCalled();
       expect(consoleError).toHaveBeenCalledWith(
         "Error in event handler for 'test-event':",
-        expect.any(Error)
+        expect.any(Error),
       );
-      
+
       consoleError.mockRestore();
     });
 
     it('should handle removing non-existent handler', () => {
       const handler = jest.fn();
-      
+
       expect(() => context.off('test-event', handler)).not.toThrow();
     });
 
@@ -241,7 +241,7 @@ describe('PluginContextImpl', () => {
       const handler = jest.fn();
       context.on('test-event', handler);
       context.off('test-event', handler);
-      
+
       // Try to remove again
       expect(() => context.off('test-event', handler)).not.toThrow();
     });
@@ -249,14 +249,14 @@ describe('PluginContextImpl', () => {
     it('should only remove specific handler instance', () => {
       const handler1 = jest.fn();
       const handler2 = jest.fn();
-      
+
       context.on('test-event', handler1);
       context.on('test-event', handler2);
       context.on('test-event', handler1); // Add same handler again
-      
+
       context.off('test-event', handler1); // Should only remove first instance
       context.emit('test-event');
-      
+
       expect(handler1).toHaveBeenCalledTimes(1); // Still called once
       expect(handler2).toHaveBeenCalledTimes(1);
     });

@@ -64,6 +64,7 @@ export type CloudProvider =
   | 'vercel'
   | 'netlify'
   | 'cloudflare-workers'
+  | 'aws-ecs'
   | 'unknown';
 
 export interface NodeInfo {

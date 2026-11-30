@@ -3,12 +3,25 @@ import { BaseDetector } from '@/core/detector';
 import { CI_ENV_VARS, CI_PROVIDER_ENV_VARS } from '@/core/constants';
 import { getEnv, getEnvBoolean, hasEnv } from '@/utils/process';
 
+/**
+ * `CI` is "true" on most providers but some use other values (Woodpecker sets
+ * `CI=woodpecker`, AppVeyor `CI=True`). Anything except an empty value, "false"
+ * or "0" means CI.
+ */
+function isCIValue(value: string | undefined): boolean {
+  if (value === undefined) {
+    return false;
+  }
+  const normalized = value.trim().toLowerCase();
+  return normalized !== '' && normalized !== 'false' && normalized !== '0';
+}
+
 export class CIDetector extends BaseDetector<CIInfo> {
   public readonly name = 'ci';
 
   protected performDetection(): CIInfo {
     const isCI = this.detectCI();
-    
+
     if (!isCI) {
       return { isCI: false };
     }
@@ -28,8 +41,8 @@ export class CIDetector extends BaseDetector<CIInfo> {
   private detectCI(): boolean {
     // Check common CI environment variables
     if (
-      getEnvBoolean(CI_ENV_VARS.CI) ||
-      getEnvBoolean(CI_ENV_VARS.CONTINUOUS_INTEGRATION) ||
+      isCIValue(getEnv(CI_ENV_VARS.CI)) ||
+      isCIValue(getEnv(CI_ENV_VARS.CONTINUOUS_INTEGRATION)) ||
       hasEnv(CI_ENV_VARS.BUILD_NUMBER) ||
       hasEnv(CI_ENV_VARS.CI_NAME)
     ) {
@@ -130,36 +143,40 @@ export class CIDetector extends BaseDetector<CIInfo> {
   private detectPullRequest(provider: CIProvider): boolean {
     switch (provider) {
       case 'github-actions':
-        return getEnv('GITHUB_EVENT_NAME') === 'pull_request';
-      
+        return (
+          getEnv('GITHUB_EVENT_NAME') === 'pull_request' ||
+          getEnv('GITHUB_EVENT_NAME') === 'pull_request_target'
+        );
+
       case 'gitlab-ci':
         return hasEnv('CI_MERGE_REQUEST_ID') || hasEnv('CI_EXTERNAL_PULL_REQUEST_IID');
-      
+
       case 'travis-ci':
-        return getEnv('TRAVIS_PULL_REQUEST') !== 'false';
-      
+        // "false" on push builds, the PR number on pull request builds
+        return isCIValue(getEnv('TRAVIS_PULL_REQUEST'));
+
       case 'circleci':
         return hasEnv('CIRCLE_PULL_REQUEST') || hasEnv('CIRCLE_PR_NUMBER');
-      
+
       case 'jenkins':
         return hasEnv('CHANGE_ID') || hasEnv('ghprbPullId');
-      
+
       case 'azure-pipelines':
         return hasEnv('SYSTEM_PULLREQUEST_PULLREQUESTID');
-      
+
       case 'bitbucket-pipelines':
         return hasEnv('BITBUCKET_PR_ID');
-      
+
       case 'teamcity':
         return hasEnv('TEAMCITY_PULL_REQUEST_NUMBER');
-      
+
       case 'appveyor':
         return hasEnv('APPVEYOR_PULL_REQUEST_NUMBER');
-      
+
       case 'codebuild':
-        return hasEnv('CODEBUILD_WEBHOOK_HEAD_REF') && 
-               getEnv('CODEBUILD_WEBHOOK_HEAD_REF')?.startsWith('refs/pull/') || false;
-      
+        // "pr/<number>" for pull request webhooks; HEAD_REF is the source branch ref.
+        return getEnv('CODEBUILD_WEBHOOK_TRIGGER')?.startsWith('pr/') ?? false;
+
       default:
         // Generic PR detection
         return hasEnv('PR_NUMBER') || hasEnv('PULL_REQUEST_ID') || hasEnv('PULL_REQUEST');

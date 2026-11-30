@@ -117,7 +117,7 @@ describe('Constants', () => {
     });
 
     it('should have all values as absolute paths', () => {
-      Object.values(CONTAINER_FILES).forEach(path => {
+      Object.values(CONTAINER_FILES).forEach((path) => {
         expect(path).toMatch(/^\//);
       });
     });
@@ -162,7 +162,7 @@ describe('Constants', () => {
     });
 
     it('should have all values in lowercase', () => {
-      Object.values(NODE_ENV_VALUES).forEach(value => {
+      Object.values(NODE_ENV_VALUES).forEach((value) => {
         expect(value).toBe(value.toLowerCase());
       });
     });

@@ -84,9 +84,9 @@ describe('PluginManagerImpl', () => {
   describe('use', () => {
     it('should install a plugin successfully', async () => {
       const plugin = new MockPlugin();
-      
+
       await manager.use(plugin);
-      
+
       expect(plugin.installCalled).toBe(true);
       expect(manager.get('mock-plugin')).toBe(plugin);
     });
@@ -95,20 +95,20 @@ describe('PluginManagerImpl', () => {
       const plugin = new MockPlugin();
       const context = manager.getContext();
       const handler = jest.fn();
-      
+
       context.on('plugin:installed', handler);
       await manager.use(plugin);
-      
+
       expect(handler).toHaveBeenCalledWith({ plugin });
     });
 
     it('should throw error if plugin is already installed', async () => {
       const plugin = new MockPlugin();
-      
+
       await manager.use(plugin);
-      
+
       await expect(manager.use(plugin)).rejects.toThrow(
-        "Plugin 'mock-plugin' is already installed"
+        "Plugin 'mock-plugin' is already installed",
       );
     });
 
@@ -117,16 +117,16 @@ describe('PluginManagerImpl', () => {
       plugin.installError = new Error('Installation failed');
       const context = manager.getContext();
       const errorHandler = jest.fn();
-      
+
       context.on('plugin:error', errorHandler);
-      
+
       await expect(manager.use(plugin)).rejects.toThrow(
-        "Failed to install plugin 'mock-plugin': Error: Installation failed"
+        "Failed to install plugin 'mock-plugin': Error: Installation failed",
       );
-      
+
       expect(errorHandler).toHaveBeenCalledWith({
         plugin,
-        error: plugin.installError
+        error: plugin.installError,
       });
       expect(manager.get('mock-plugin')).toBeUndefined();
     });
@@ -135,18 +135,18 @@ describe('PluginManagerImpl', () => {
       const minimalPlugin: Plugin = {
         name: 'minimal',
         version: '1.0.0',
-        detectors: []
+        detectors: [],
       };
-      
+
       await expect(manager.use(minimalPlugin)).resolves.not.toThrow();
       expect(manager.get('minimal')).toBe(minimalPlugin);
     });
 
     it('should handle plugins with custom install implementations', async () => {
       const customPlugin = new MinimalMockPlugin('custom-plugin');
-      
+
       await manager.use(customPlugin);
-      
+
       expect(customPlugin.installCalled).toBe(true);
       expect(manager.get('custom-plugin')).toBe(customPlugin);
     });
@@ -154,18 +154,18 @@ describe('PluginManagerImpl', () => {
     it('should handle install errors from custom plugin implementations', async () => {
       const errorPlugin = new MinimalMockPlugin('error-plugin');
       errorPlugin.shouldThrowOnInstall = true;
-      
+
       const context = manager.getContext();
       const errorHandler = jest.fn();
       context.on('plugin:error', errorHandler);
-      
+
       await expect(manager.use(errorPlugin)).rejects.toThrow(
-        "Failed to install plugin 'error-plugin': Error: Minimal install error"
+        "Failed to install plugin 'error-plugin': Error: Minimal install error",
       );
-      
+
       expect(errorHandler).toHaveBeenCalledWith({
         plugin: errorPlugin,
-        error: expect.any(Error)
+        error: expect.any(Error),
       });
       expect(manager.get('error-plugin')).toBeUndefined();
     });
@@ -175,9 +175,9 @@ describe('PluginManagerImpl', () => {
     it('should remove an installed plugin', async () => {
       const plugin = new MockPlugin();
       await manager.use(plugin);
-      
+
       await manager.remove('mock-plugin');
-      
+
       expect(plugin.uninstallCalled).toBe(true);
       expect(manager.get('mock-plugin')).toBeUndefined();
     });
@@ -187,36 +187,36 @@ describe('PluginManagerImpl', () => {
       const mockDetector = {
         name: 'test-detector',
         detect: () => 'result',
-        reset: () => {}
+        reset: () => {},
       };
       (plugin as any).detectors = [mockDetector];
-      
+
       await manager.use(plugin);
       const context = manager.getContext();
       context.registerDetector(mockDetector); // Manually register for this test
       expect(context.getDetector('test-detector')).toBe(mockDetector);
-      
+
       await manager.remove('mock-plugin');
-      
+
       expect(context.getDetector('test-detector')).toBeUndefined();
     });
 
     it('should emit plugin:removed event', async () => {
       const plugin = new MockPlugin();
       await manager.use(plugin);
-      
+
       const context = manager.getContext();
       const handler = jest.fn();
       context.on('plugin:removed', handler);
-      
+
       await manager.remove('mock-plugin');
-      
+
       expect(handler).toHaveBeenCalledWith({ plugin });
     });
 
     it('should throw error if plugin is not installed', async () => {
       await expect(manager.remove('non-existent')).rejects.toThrow(
-        "Plugin 'non-existent' is not installed"
+        "Plugin 'non-existent' is not installed",
       );
     });
 
@@ -224,18 +224,18 @@ describe('PluginManagerImpl', () => {
       const plugin = new MockPlugin();
       plugin.uninstallError = new Error('Uninstall failed');
       await manager.use(plugin);
-      
+
       const context = manager.getContext();
       const errorHandler = jest.fn();
       context.on('plugin:error', errorHandler);
-      
+
       await expect(manager.remove('mock-plugin')).rejects.toThrow(
-        "Failed to remove plugin 'mock-plugin': Error: Uninstall failed"
+        "Failed to remove plugin 'mock-plugin': Error: Uninstall failed",
       );
-      
+
       expect(errorHandler).toHaveBeenCalledWith({
         plugin,
-        error: plugin.uninstallError
+        error: plugin.uninstallError,
       });
       // Plugin should remain installed if uninstall fails
       expect(manager.get('mock-plugin')).toBe(plugin);
@@ -245,9 +245,9 @@ describe('PluginManagerImpl', () => {
       const minimalPlugin: Plugin = {
         name: 'minimal',
         version: '1.0.0',
-        detectors: []
+        detectors: [],
       };
-      
+
       await manager.use(minimalPlugin);
       await expect(manager.remove('minimal')).resolves.not.toThrow();
       expect(manager.get('minimal')).toBeUndefined();
@@ -256,20 +256,20 @@ describe('PluginManagerImpl', () => {
     it('should handle custom uninstall implementations with errors', async () => {
       const errorPlugin = new MinimalMockPlugin('uninstall-error-plugin');
       errorPlugin.shouldThrowOnUninstall = true;
-      
+
       await manager.use(errorPlugin);
-      
+
       const context = manager.getContext();
       const errorHandler = jest.fn();
       context.on('plugin:error', errorHandler);
-      
+
       await expect(manager.remove('uninstall-error-plugin')).rejects.toThrow(
-        "Failed to remove plugin 'uninstall-error-plugin': Error: Minimal uninstall error"
+        "Failed to remove plugin 'uninstall-error-plugin': Error: Minimal uninstall error",
       );
-      
+
       expect(errorHandler).toHaveBeenCalledWith({
         plugin: errorPlugin,
-        error: expect.any(Error)
+        error: expect.any(Error),
       });
       // Plugin should remain installed if uninstall fails
       expect(manager.get('uninstall-error-plugin')).toBe(errorPlugin);
@@ -280,7 +280,7 @@ describe('PluginManagerImpl', () => {
     it('should return installed plugin', async () => {
       const plugin = new MockPlugin();
       await manager.use(plugin);
-      
+
       expect(manager.get('mock-plugin')).toBe(plugin);
     });
 
@@ -293,10 +293,10 @@ describe('PluginManagerImpl', () => {
     it('should return all installed plugins', async () => {
       const plugin1 = new MockPlugin('plugin-1');
       const plugin2 = new MockPlugin('plugin-2');
-      
+
       await manager.use(plugin1);
       await manager.use(plugin2);
-      
+
       const all = manager.getAll();
       expect(all).toHaveLength(2);
       expect(all).toContain(plugin1);
@@ -312,16 +312,16 @@ describe('PluginManagerImpl', () => {
     it('should remove all installed plugins', async () => {
       const plugin1 = new MockPlugin('plugin-1');
       const plugin2 = new MockPlugin('plugin-2');
-      
+
       await manager.use(plugin1);
       await manager.use(plugin2);
-      
+
       // Clear method is sync but calls async remove - need to wait
-      manager.clear();
-      
+      await manager.clear();
+
       // Wait for async operations to complete
-      await new Promise(resolve => setTimeout(resolve, 0));
-      
+      await new Promise((resolve) => setTimeout(resolve, 0));
+
       expect(manager.getAll()).toEqual([]);
       expect(plugin1.uninstallCalled).toBe(true);
       expect(plugin2.uninstallCalled).toBe(true);
@@ -348,24 +348,24 @@ describe('PluginManagerImpl', () => {
 
     it('should handle synchronous errors in clear', async () => {
       const plugin1 = new MockPlugin('plugin-1');
-      
+
       // Install plugin first
       await manager.use(plugin1);
-      
+
       const consoleError = jest.spyOn(console, 'error').mockImplementation();
       const removeSpy = jest.spyOn(manager, 'remove').mockImplementation((_pluginName: string) => {
         throw new Error('Synchronous error in remove');
       });
-      
+
       // This should not throw and should handle the error gracefully
       expect(() => manager.clear()).not.toThrow();
-      
+
       expect(removeSpy).toHaveBeenCalledWith('plugin-1');
       expect(consoleError).toHaveBeenCalledWith(
         "Error removing plugin 'plugin-1':",
-        expect.any(Error)
+        expect.any(Error),
       );
-      
+
       consoleError.mockRestore();
       removeSpy.mockRestore();
     });
@@ -397,18 +397,18 @@ describe('PluginManagerImpl', () => {
       const mockDetector = {
         name: 'integration-detector',
         detect: () => 'integration-result',
-        reset: () => {}
+        reset: () => {},
       };
       (plugin as any).detectors = [mockDetector];
-      
+
       const context = manager.getContext();
       const registerSpy = jest.spyOn(context, 'registerDetector');
-      
+
       await manager.use(plugin);
-      
+
       expect(registerSpy).toHaveBeenCalledWith(mockDetector);
       expect(context.getDetector('integration-detector')).toBe(mockDetector);
-      
+
       registerSpy.mockRestore();
     });
 
@@ -417,24 +417,24 @@ describe('PluginManagerImpl', () => {
       const detector1 = {
         name: 'detector-1',
         detect: () => 'result-1',
-        reset: () => {}
+        reset: () => {},
       };
       const detector2 = {
-        name: 'detector-2', 
+        name: 'detector-2',
         detect: () => 'result-2',
-        reset: () => {}
+        reset: () => {},
       };
       (plugin as any).detectors = [detector1, detector2];
-      
+
       const context = manager.getContext();
-      
+
       await manager.use(plugin);
-      
+
       expect(context.getDetector('detector-1')).toBe(detector1);
       expect(context.getDetector('detector-2')).toBe(detector2);
-      
+
       await manager.remove('mock-plugin');
-      
+
       expect(context.getDetector('detector-1')).toBeUndefined();
       expect(context.getDetector('detector-2')).toBeUndefined();
     });
@@ -442,24 +442,24 @@ describe('PluginManagerImpl', () => {
     it('should handle event listeners properly during plugin lifecycle', async () => {
       const plugin = new MockPlugin();
       const context = manager.getContext();
-      
+
       const installHandler = jest.fn();
       const errorHandler = jest.fn();
       const removeHandler = jest.fn();
-      
+
       context.on('plugin:installed', installHandler);
       context.on('plugin:error', errorHandler);
       context.on('plugin:removed', removeHandler);
-      
+
       // Test successful installation
       await manager.use(plugin);
-      
+
       expect(installHandler).toHaveBeenCalledWith({ plugin });
       expect(errorHandler).not.toHaveBeenCalled();
-      
+
       // Test successful removal
       await manager.remove('mock-plugin');
-      
+
       expect(removeHandler).toHaveBeenCalledWith({ plugin });
       expect(errorHandler).toHaveBeenCalledTimes(0);
     });
@@ -468,17 +468,17 @@ describe('PluginManagerImpl', () => {
       const plugin = new MockPlugin();
       const installError = new Error('Custom install error');
       plugin.installError = installError;
-      
+
       const context = manager.getContext();
       const errorHandler = jest.fn();
-      
+
       context.on('plugin:error', errorHandler);
-      
+
       await expect(manager.use(plugin)).rejects.toThrow('Failed to install plugin');
-      
+
       expect(errorHandler).toHaveBeenCalledWith({
         plugin,
-        error: installError
+        error: installError,
       });
     });
   });
@@ -488,7 +488,7 @@ describe('PluginManagerImpl', () => {
       const instance1 = PluginManagerImpl.getInstance();
       const instance2 = PluginManagerImpl.getInstance();
       const instance3 = PluginManagerImpl.getInstance();
-      
+
       expect(instance1).toBe(instance2);
       expect(instance2).toBe(instance3);
       expect(instance1).toBe(manager);
@@ -496,12 +496,12 @@ describe('PluginManagerImpl', () => {
 
     it('should preserve installed plugins across getInstance calls', async () => {
       const plugin = new MockPlugin();
-      
+
       const manager1 = PluginManagerImpl.getInstance();
       await manager1.use(plugin);
-      
+
       const manager2 = PluginManagerImpl.getInstance();
-      
+
       expect(manager2.get('mock-plugin')).toBe(plugin);
       expect(manager1.getAll()).toEqual(manager2.getAll());
     });

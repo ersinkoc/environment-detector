@@ -14,7 +14,7 @@ describe('PrivilegeDetector', () => {
   beforeEach(() => {
     detector = new PrivilegeDetector({ cache: false });
     jest.clearAllMocks();
-    
+
     // Default mock values
     mockProcessUtils.getUID.mockReturnValue(1000);
     mockProcessUtils.getGID.mockReturnValue(1000);
@@ -44,62 +44,9 @@ describe('PrivilegeDetector', () => {
       expect(result.username).toBe('testuser');
     });
 
-    it('should detect Windows admin with whoami groups', () => {
-      mockProcessUtils.execSync.mockImplementation((cmd) => {
-        if (cmd === 'net session 2>nul') {
-          throw new Error('Access denied');
-        }
-        if (cmd === 'whoami /groups') {
-          return 'BUILTIN\\Administrators S-1-5-32-544 Mandatory group, Enabled by default';
-        }
-        return null;
-      });
-
-      const result = detector.detect() as PrivilegeInfo;
-
-      expect(result.isAdmin).toBe(true);
-      expect(result.isElevated).toBe(true);
-    });
-
-    it('should detect Windows admin with administrators group text', () => {
-      mockProcessUtils.execSync.mockImplementation((cmd) => {
-        if (cmd === 'net session 2>nul') {
-          throw new Error('Access denied');
-        }
-        if (cmd === 'whoami /groups') {
-          return 'Group Name: Administrators';
-        }
-        return null;
-      });
-
-      const result = detector.detect() as PrivilegeInfo;
-
-      expect(result.isAdmin).toBe(true);
-    });
-
-    it('should detect Windows admin with system directory access', () => {
-      mockProcessUtils.execSync.mockImplementation((cmd) => {
-        if (cmd === 'net session 2>nul') {
-          throw new Error('Access denied');
-        }
-        if (cmd === 'whoami /groups') {
-          throw new Error('Command not found');
-        }
-        if (cmd === 'dir "%SystemRoot%\\System32\\config" 2>nul') {
-          return 'Directory listing...';
-        }
-        return null;
-      });
-
-      const result = detector.detect() as PrivilegeInfo;
-
-      expect(result.isAdmin).toBe(true);
-    });
-
     it('should detect non-admin Windows user', () => {
-      mockProcessUtils.execSync.mockImplementation(() => {
-        throw new Error('Access denied');
-      });
+      // execSync() returns null when `net session` fails (access denied)
+      mockProcessUtils.execSync.mockReturnValue(null);
 
       const result = detector.detect() as PrivilegeInfo;
 
@@ -200,28 +147,12 @@ describe('PrivilegeDetector', () => {
       expect(result.isAdmin).toBe(true);
     });
 
-    it('should detect admin user with sudo access', () => {
-      mockProcessUtils.execSync.mockImplementation((cmd) => {
-        if (cmd === 'groups') {
-          throw new Error('Command failed');
-        }
-        if (cmd === 'sudo -n true 2>/dev/null') {
-          return '';
-        }
-        return null;
-      });
-
-      const result = detector.detect() as PrivilegeInfo;
-
-      expect(result.isAdmin).toBe(true);
-    });
-
     it('should detect non-admin Unix user', () => {
       mockProcessUtils.execSync.mockImplementation((cmd) => {
         if (cmd === 'groups') {
           return 'testuser users';
         }
-        throw new Error('Command failed');
+        return null;
       });
 
       const result = detector.detect() as PrivilegeInfo;
@@ -232,14 +163,38 @@ describe('PrivilegeDetector', () => {
     });
 
     it('should handle groups command failure', () => {
-      mockProcessUtils.execSync.mockImplementation(() => {
-        throw new Error('Command not found');
-      });
+      // execSync() returns null when the command is missing or fails
+      mockProcessUtils.execSync.mockReturnValue(null);
 
       const result = detector.detect() as PrivilegeInfo;
 
       expect(result.isAdmin).toBe(false);
     });
+
+    it.each([
+      ['lpadmin (printer admins)', 'alice alice lpadmin plugdev'],
+      ['sudoers-audit', 'bob sudoers-audit'],
+      ['wheel-users', 'carol wheel-users'],
+      ['rootless', 'dave rootless'],
+    ])('does not treat %s as an administrative group (regression)', (_label, groups) => {
+      mockProcessUtils.execSync.mockImplementation((cmd) => (cmd === 'groups' ? groups : null));
+
+      const result = detector.detect() as PrivilegeInfo;
+
+      expect(result.isAdmin).toBe(false);
+      expect(result.isElevated).toBe(false);
+    });
+
+    it.each([['sudo'], ['wheel'], ['admin'], ['root'], ['SUDO']])(
+      'treats exact group %s as administrative',
+      (group) => {
+        mockProcessUtils.execSync.mockImplementation((cmd) =>
+          cmd === 'groups' ? `user adm ${group} users` : null,
+        );
+
+        expect((detector.detect() as PrivilegeInfo).isAdmin).toBe(true);
+      },
+    );
   });
 
   describe('macOS privilege detection', () => {

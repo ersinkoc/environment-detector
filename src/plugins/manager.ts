@@ -26,7 +26,7 @@ export class PluginManagerImpl implements PluginManager {
       this.context.emit('plugin:installed', { plugin });
     } catch (error) {
       this.context.emit('plugin:error', { plugin, error });
-      throw new Error(`Failed to install plugin '${plugin.name}': ${error}`);
+      throw new Error(`Failed to install plugin '${plugin.name}': ${String(error)}`);
     }
   }
 
@@ -47,7 +47,7 @@ export class PluginManagerImpl implements PluginManager {
       this.context.emit('plugin:removed', { plugin });
     } catch (error) {
       this.context.emit('plugin:error', { plugin, error });
-      throw new Error(`Failed to remove plugin '${pluginName}': ${error}`);
+      throw new Error(`Failed to remove plugin '${pluginName}': ${String(error)}`);
     }
   }
 

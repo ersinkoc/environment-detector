@@ -17,7 +17,7 @@ describe('ContainerDetector', () => {
   beforeEach(() => {
     detector = new ContainerDetector({ cache: false });
     jest.clearAllMocks();
-    
+
     // Default mocks
     mockFileUtils.fileExists.mockReturnValue(false);
     mockFileUtils.readFile.mockReturnValue(null);
@@ -39,7 +39,6 @@ describe('ContainerDetector', () => {
       expect(result.isContainer).toBe(true);
       expect(result.containerType).toBe('docker');
     });
-
 
     it('should detect Docker via cgroup', () => {
       mockFileUtils.readFile.mockImplementation((path) => {
@@ -68,7 +67,11 @@ describe('ContainerDetector', () => {
     it('should detect Docker via mountinfo', () => {
       mockFileUtils.readFile.mockImplementation((path) => {
         if (path === '/proc/self/mountinfo') {
-          return '123 456 0:1 / / rw docker-container';
+          // cgroup v2 container: root is a containerd snapshot, Docker bind-mounts /etc/hostname
+          return [
+            '7323 7217 0:153 / / rw,relatime - overlay overlay rw,lowerdir=/var/lib/containerd/snapshots/1/fs',
+            '7422 7323 259:6 /var/lib/docker/containers/1273/hostname /etc/hostname rw,relatime - ext4 /dev/nvme0n1p6 rw',
+          ].join('\n');
         }
         return null;
       });
@@ -181,7 +184,7 @@ describe('ContainerDetector', () => {
   });
 
   describe('multiple container types', () => {
-    it('should prioritize Docker over WSL when both are detected', () => {
+    it('should not report WSL inside a Docker container on the WSL 2 kernel', () => {
       mockFileUtils.fileExists.mockImplementation((path) => {
         return path === '/.dockerenv';
       });
@@ -191,7 +194,7 @@ describe('ContainerDetector', () => {
 
       const result = detector.detect() as any;
       expect(result.isDocker).toBe(true);
-      expect(result.isWSL).toBe(true);
+      expect(result.isWSL).toBe(false);
       expect(result.containerType).toBe('docker');
     });
   });
@@ -199,7 +202,7 @@ describe('ContainerDetector', () => {
   describe('no container detection', () => {
     it('should detect no container environment', () => {
       const result = detector.detect() as any;
-      
+
       expect(result.isContainer).toBe(false);
       expect(result.isDocker).toBe(false);
       expect(result.isWSL).toBe(false);
@@ -207,8 +210,6 @@ describe('ContainerDetector', () => {
       expect(result.containerType).toBeUndefined();
     });
   });
-
-
 
   describe('caching', () => {
     it('should cache detection results', () => {
@@ -219,7 +220,7 @@ describe('ContainerDetector', () => {
 
       const result1 = cachedDetector.detect() as any;
       const result2 = cachedDetector.detect() as any;
-      
+
       expect(result1).toBe(result2); // Same reference due to caching
       expect(mockFileUtils.fileExists).toHaveBeenCalledTimes(2); // Called only once due to caching
     });
@@ -230,23 +231,23 @@ describe('ContainerDetector', () => {
       // This test demonstrates the theoretical path for unknown container type
       // Currently line 25 in container.ts is unreachable due to logic flow
       // The line exists for future extensibility
-      
+
       // Since isContainer = isDocker || wslInfo.isWSL || isKubernetes
       // the unknown branch can never be reached with current logic
-      
+
       // For now, we'll test that the existing logic works correctly
       const result = detector.detect() as any;
-      
+
       expect(result.isContainer).toBeDefined();
       // containerType can be undefined when no container is detected
-      expect(result.hasOwnProperty('containerType')).toBe(true);
+      expect(Object.prototype.hasOwnProperty.call(result, 'containerType')).toBe(true);
     });
   });
 
   describe('WSL distro detection from environment', () => {
     it('should get WSL distro name from WSL_DISTRO_NAME in getWSLDistro when detected via proc version', () => {
       mockOs.platform.mockReturnValue('linux');
-      
+
       // First call in detectWSL returns undefined, second call in getWSLDistro returns the value
       let getEnvCallCount = 0;
       mockProcessUtils.getEnv.mockImplementation((key) => {
@@ -272,7 +273,7 @@ describe('ContainerDetector', () => {
       mockProcessUtils.hasEnv.mockImplementation(() => false);
 
       const result = detector.detect() as any;
-      
+
       expect(result.isWSL).toBe(true);
       expect(result.wslDistro).toBe('Ubuntu-20.04');
     });
@@ -292,5 +293,4 @@ describe('ContainerDetector', () => {
       expect(result.isContainer).toBe(true);
     });
   });
-
 });

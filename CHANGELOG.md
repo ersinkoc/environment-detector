@@ -1,0 +1,31 @@
+# Changelog
+
+## 1.1.0 - 2026-11-30
+
+### Fixed
+
+- **CommonJS**: `require('@oxog/environment-detector')` now returns the default detector, so the documented `env.isDocker` / `env.getEnvironmentInfo()` work. In 1.0.0 it returned a namespace object and every README example gave `undefined`. `require(...).default` and the named exports (`EnvironmentDetector`, `BasePlugin`, ...) still work.
+- **CLI**: the `environment-detector` bin in 1.0.0 crashed on startup with a `SyntaxError` (it had a broken second shebang line). It now runs.
+- **`@oxog/environment-detector/plugins`**: this subpath was listed in `exports` but 1.0.0 shipped no files for it, so importing it failed. It now works and shares the plugin manager with the main entry.
+- **ESM**: the ESM build is now `.mjs`. The 1.0.0 `.js` ESM files only loaded on Node versions that detect module syntax (Node 20.19+/22.7+).
+- **TypeScript**: the published declarations referenced unresolved `@/…` path aliases, so plugin and detector types fell back to `any`. ESM consumers using `moduleResolution: NodeNext` also got CommonJS-shaped types, which made `env.isWindows` a type error. Declarations are now bundled and split per format (`.d.mts` / `.d.ts`).
+- **Docker**: a Linux host that *runs* Docker containers was reported as `isDocker: true`, because its mount table lists the containers' `/var/lib/docker` mounts. The mountinfo check now looks only at the process's own root filesystem and at Docker's per-container `/etc/hostname`/`/etc/hosts`/`/etc/resolv.conf` bind mounts. This also covers cgroup v2 containers whose cgroup file only shows `0::/`.
+- **WSL**: containers on Docker Desktop's WSL 2 backend share the WSL kernel and were reported as both Docker and WSL. They are now Docker only, unless `WSL_DISTRO_NAME` is set. Early WSL 2 kernels (`4.19.x-microsoft-standard`) now report `wslVersion: 2` instead of `undefined`.
+- **AWS**: ECS/Fargate tasks (`AWS_EXECUTION_ENV=AWS_ECS_*`, ECS metadata variables) were reported as `aws-lambda` with `isServerless: true`. Any Xen virtual machine (`/sys/hypervisor/uuid`) was also reported as AWS Lambda.
+- **CI pull requests**: GitHub `pull_request_target` events now count as PRs. Travis builds without `TRAVIS_PULL_REQUEST` are no longer reported as PRs. AWS CodeBuild PRs are detected from `CODEBUILD_WEBHOOK_TRIGGER=pr/<n>`; the old check looked at `CODEBUILD_WEBHOOK_HEAD_REF`, which never starts with `refs/pull/`, so PRs were never detected.
+- **CI detection**: any non-empty `CI` value other than `false`/`0` (for example Woodpecker's `CI=woodpecker`) now means CI.
+- **Privileges**: Unix admin groups are now matched by exact name. Members of groups such as `lpadmin` (Ubuntu's printer admins), `sudoers-audit` or `wheel-users` were reported as `isAdmin`/`isElevated`.
+- **Cache**: an instance created with a short `cacheTimeout` could get results cached by another instance with a longer timeout, so it saw stale values for up to 60 s. Each instance now only accepts entries younger than its own `cacheTimeout`.
+
+### Added
+
+- `getPlugins()`, `getPluginDetector(name)` and `getPluginResults()` on `EnvironmentDetector`. In 1.0.0, detectors registered by plugins could not be reached through any public API.
+- CLI `--plugin` accepts ESM and CommonJS plugin files, can be repeated, and adds the plugin detector results to its output (`plugins` in `--json`).
+- `'aws-ecs'` in the `CloudProvider` union.
+
+### Changed
+
+- Build switched to tsup. The files are now `dist/index.{js,mjs,d.ts,d.mts}`, `dist/plugins/index.*` and `dist/cli.js`. Deep imports of the old `dist/cjs`, `dist/esm` and `dist/types` paths, which `exports` never allowed, no longer exist. Source maps are no longer published.
+- `use()` now takes a `Plugin` instead of `any`.
+- The CLI sets `process.exitCode` instead of calling `process.exit()`.
+- Behaviour changes you may notice: on Docker hosts, `isDocker`/`isContainer` become `false`; on ECS, `cloud.provider` is `'aws-ecs'` and `isServerless` is `false`; on Xen VMs, `isCloud` becomes `false`; users in look-alike groups are no longer `isAdmin`.

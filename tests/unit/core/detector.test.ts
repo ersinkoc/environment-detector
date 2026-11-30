@@ -8,7 +8,7 @@ jest.mock('../../../src/core/cache');
 // Create a concrete implementation for testing
 class TestDetector extends BaseDetector<string> {
   public readonly name = 'test';
-  
+
   protected performDetection(): string {
     return 'test-result';
   }
@@ -16,15 +16,15 @@ class TestDetector extends BaseDetector<string> {
 
 class AsyncTestDetector extends BaseDetector<string> {
   public readonly name = 'async-test';
-  
+
   constructor(options?: DetectorOptions) {
     super({ ...options, async: true });
   }
-  
+
   protected performDetection(): string {
     throw new Error('Should not be called for async detector');
   }
-  
+
   protected override async performAsyncDetection(): Promise<string> {
     return 'async-test-result';
   }
@@ -32,7 +32,7 @@ class AsyncTestDetector extends BaseDetector<string> {
 
 describe('BaseDetector', () => {
   let mockCache: jest.Mocked<Cache>;
-  
+
   beforeEach(() => {
     jest.clearAllMocks();
     mockCache = {
@@ -45,7 +45,7 @@ describe('BaseDetector', () => {
       enable: jest.fn(),
       disable: jest.fn(),
     } as any;
-    
+
     (Cache.getInstance as jest.Mock).mockReturnValue(mockCache);
   });
 
@@ -90,10 +90,10 @@ describe('BaseDetector', () => {
     it('should return cached result when available and caching enabled', () => {
       const detector = new TestDetector({ cache: true });
       mockCache.get.mockReturnValue('cached-result');
-      
+
       const result = detector.detect();
-      
-      expect(mockCache.get).toHaveBeenCalledWith('detector:test');
+
+      expect(mockCache.get).toHaveBeenCalledWith('detector:test', 60000);
       expect(result).toBe('cached-result');
       expect(mockCache.set).not.toHaveBeenCalled();
     });
@@ -101,19 +101,19 @@ describe('BaseDetector', () => {
     it('should perform detection and cache result when no cache available', () => {
       const detector = new TestDetector({ cache: true });
       mockCache.get.mockReturnValue(undefined);
-      
+
       const result = detector.detect();
-      
-      expect(mockCache.get).toHaveBeenCalledWith('detector:test');
+
+      expect(mockCache.get).toHaveBeenCalledWith('detector:test', 60000);
       expect(result).toBe('test-result');
       expect(mockCache.set).toHaveBeenCalledWith('detector:test', 'test-result', 60000);
     });
 
     it('should not use cache when caching disabled', () => {
       const detector = new TestDetector({ cache: false });
-      
+
       const result = detector.detect();
-      
+
       expect(mockCache.get).not.toHaveBeenCalled();
       expect(result).toBe('test-result');
       expect(mockCache.set).not.toHaveBeenCalled();
@@ -122,9 +122,9 @@ describe('BaseDetector', () => {
     it('should use custom cache timeout', () => {
       const detector = new TestDetector({ cache: true, cacheTimeout: 5000 });
       mockCache.get.mockReturnValue(undefined);
-      
-      detector.detect();
-      
+
+      void detector.detect();
+
       expect(mockCache.set).toHaveBeenCalledWith('detector:test', 'test-result', 5000);
     });
   });
@@ -133,28 +133,28 @@ describe('BaseDetector', () => {
     it('should return cached result when available', async () => {
       const detector = new AsyncTestDetector({ cache: true });
       mockCache.get.mockReturnValue('cached-async-result');
-      
+
       const result = await detector.detect();
-      
-      expect(mockCache.get).toHaveBeenCalledWith('detector:async-test');
+
+      expect(mockCache.get).toHaveBeenCalledWith('detector:async-test', 60000);
       expect(result).toBe('cached-async-result');
     });
 
     it('should perform async detection and cache result', async () => {
       const detector = new AsyncTestDetector({ cache: true });
       mockCache.get.mockReturnValue(undefined);
-      
+
       const result = await detector.detect();
-      
+
       expect(result).toBe('async-test-result');
       expect(mockCache.set).toHaveBeenCalledWith('detector:async-test', 'async-test-result', 60000);
     });
 
     it('should not use cache when disabled', async () => {
       const detector = new AsyncTestDetector({ cache: false });
-      
+
       const result = await detector.detect();
-      
+
       expect(mockCache.get).not.toHaveBeenCalled();
       expect(result).toBe('async-test-result');
       expect(mockCache.set).not.toHaveBeenCalled();
@@ -163,9 +163,9 @@ describe('BaseDetector', () => {
     it('should use default async implementation that calls performDetection', async () => {
       // Test the default performAsyncDetection implementation
       const detector = new TestDetector({ async: true });
-      
+
       const result = await detector.detect();
-      
+
       expect(result).toBe('test-result');
     });
   });
@@ -173,9 +173,9 @@ describe('BaseDetector', () => {
   describe('reset', () => {
     it('should delete cache entry', () => {
       const detector = new TestDetector();
-      
+
       detector.reset();
-      
+
       expect(mockCache.delete).toHaveBeenCalledWith('detector:test');
     });
   });
@@ -190,7 +190,7 @@ describe('BaseDetector', () => {
 
 describe('DetectorRegistry', () => {
   let registry: DetectorRegistry;
-  
+
   beforeEach(() => {
     // Clear the singleton instance
     (DetectorRegistry as any).instance = undefined;
@@ -208,9 +208,9 @@ describe('DetectorRegistry', () => {
   describe('register', () => {
     it('should register a detector', () => {
       const detector = new TestDetector();
-      
+
       registry.register(detector);
-      
+
       expect(registry.has('test')).toBe(true);
       expect(registry.get('test')).toBe(detector);
     });
@@ -218,10 +218,10 @@ describe('DetectorRegistry', () => {
     it('should overwrite existing detector with same name', () => {
       const detector1 = new TestDetector();
       const detector2 = new TestDetector();
-      
+
       registry.register(detector1);
       registry.register(detector2);
-      
+
       expect(registry.get('test')).toBe(detector2);
     });
   });
@@ -230,9 +230,9 @@ describe('DetectorRegistry', () => {
     it('should remove registered detector', () => {
       const detector = new TestDetector();
       registry.register(detector);
-      
+
       registry.unregister('test');
-      
+
       expect(registry.has('test')).toBe(false);
       expect(registry.get('test')).toBeUndefined();
     });
@@ -246,7 +246,7 @@ describe('DetectorRegistry', () => {
     it('should return registered detector', () => {
       const detector = new TestDetector();
       registry.register(detector);
-      
+
       expect(registry.get('test')).toBe(detector);
     });
 
@@ -259,10 +259,10 @@ describe('DetectorRegistry', () => {
     it('should return all registered detectors', () => {
       const detector1 = new TestDetector();
       const detector2 = new AsyncTestDetector();
-      
+
       registry.register(detector1);
       registry.register(detector2);
-      
+
       const all = registry.getAll();
       expect(all).toHaveLength(2);
       expect(all).toContain(detector1);
@@ -278,7 +278,7 @@ describe('DetectorRegistry', () => {
     it('should return true for registered detector', () => {
       const detector = new TestDetector();
       registry.register(detector);
-      
+
       expect(registry.has('test')).toBe(true);
     });
 
@@ -291,12 +291,12 @@ describe('DetectorRegistry', () => {
     it('should remove all registered detectors', () => {
       const detector1 = new TestDetector();
       const detector2 = new AsyncTestDetector();
-      
+
       registry.register(detector1);
       registry.register(detector2);
-      
+
       registry.clear();
-      
+
       expect(registry.getAll()).toEqual([]);
       expect(registry.has('test')).toBe(false);
       expect(registry.has('async-test')).toBe(false);

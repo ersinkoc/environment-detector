@@ -1,5 +1,6 @@
 import type { Detector, DetectorOptions } from '@/types';
 import { Cache } from './cache';
+import { DEFAULT_CACHE_TIMEOUT } from './constants';
 
 export abstract class BaseDetector<T = unknown> implements Detector<T> {
   public abstract readonly name: string;
@@ -9,7 +10,7 @@ export abstract class BaseDetector<T = unknown> implements Detector<T> {
   constructor(options: DetectorOptions = {}) {
     this.options = {
       cache: true,
-      cacheTimeout: 60000,
+      cacheTimeout: DEFAULT_CACHE_TIMEOUT,
       async: false,
       ...options,
     };
@@ -28,16 +29,16 @@ export abstract class BaseDetector<T = unknown> implements Detector<T> {
 
   protected detectSync(): T {
     const cacheKey = this.getCacheKey();
-    
+
     if (this.options.cache) {
-      const cached = this.cache.get<T>(cacheKey);
+      const cached = this.cache.get<T>(cacheKey, this.options.cacheTimeout);
       if (cached !== undefined) {
         return cached;
       }
     }
 
     const result = this.performDetection();
-    
+
     if (this.options.cache) {
       this.cache.set(cacheKey, result, this.options.cacheTimeout);
     }
@@ -47,16 +48,16 @@ export abstract class BaseDetector<T = unknown> implements Detector<T> {
 
   protected async detectAsync(): Promise<T> {
     const cacheKey = this.getCacheKey();
-    
+
     if (this.options.cache) {
-      const cached = this.cache.get<T>(cacheKey);
+      const cached = this.cache.get<T>(cacheKey, this.options.cacheTimeout);
       if (cached !== undefined) {
         return cached;
       }
     }
 
     const result = await this.performAsyncDetection();
-    
+
     if (this.options.cache) {
       this.cache.set(cacheKey, result, this.options.cacheTimeout);
     }
@@ -65,9 +66,9 @@ export abstract class BaseDetector<T = unknown> implements Detector<T> {
   }
 
   protected abstract performDetection(): T;
-  
-  protected async performAsyncDetection(): Promise<T> {
-    return this.performDetection();
+
+  protected performAsyncDetection(): Promise<T> {
+    return Promise.resolve().then(() => this.performDetection());
   }
 
   protected getCacheKey(): string {

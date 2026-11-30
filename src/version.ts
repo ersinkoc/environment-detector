@@ -1,4 +1,2 @@
-// Auto-generated version info
-export const VERSION = '1.0.0';
-export const BUILD_DATE = new Date().toISOString();
-export const NODE_VERSION = process.version;
+// Kept in sync with package.json "version" (checked by tests/unit/version.test.ts).
+export const VERSION = '1.1.0';

@@ -2,7 +2,6 @@ import type { CloudInfo, CloudProvider } from '@/types';
 import { BaseDetector } from '@/core/detector';
 import { CLOUD_ENV_VARS } from '@/core/constants';
 import { getEnv, hasEnv } from '@/utils/process';
-import { fileExists } from '@/utils/file';
 
 export class CloudDetector extends BaseDetector<CloudInfo> {
   public readonly name = 'cloud';
@@ -25,7 +24,7 @@ export class CloudDetector extends BaseDetector<CloudInfo> {
 
   private detectCloudProvider(): CloudProvider | undefined {
     // AWS Lambda
-    if (hasEnv(CLOUD_ENV_VARS.AWS_LAMBDA_FUNCTION_NAME) || hasEnv(CLOUD_ENV_VARS.AWS_EXECUTION_ENV)) {
+    if (this.detectAWSLambda()) {
       return 'aws-lambda';
     }
 
@@ -54,9 +53,9 @@ export class CloudDetector extends BaseDetector<CloudInfo> {
       return 'cloudflare-workers';
     }
 
-    // Additional AWS detection
-    if (this.detectAWS()) {
-      return 'aws-lambda';
+    // AWS ECS / Fargate containers (not functions)
+    if (this.detectAWSECS()) {
+      return 'aws-ecs';
     }
 
     return undefined;
@@ -76,7 +75,9 @@ export class CloudDetector extends BaseDetector<CloudInfo> {
       case 'vercel':
       case 'netlify':
         // These can be serverless or edge functions
-        return hasEnv('VERCEL_FUNCTION') || hasEnv('NETLIFY_FUNCTION_NAME') || hasEnv('NETLIFY_DEV');
+        return (
+          hasEnv('VERCEL_FUNCTION') || hasEnv('NETLIFY_FUNCTION_NAME') || hasEnv('NETLIFY_DEV')
+        );
       default:
         return false;
     }
@@ -112,6 +113,7 @@ export class CloudDetector extends BaseDetector<CloudInfo> {
 
     switch (provider) {
       case 'aws-lambda':
+      case 'aws-ecs':
         return getEnv(CLOUD_ENV_VARS.AWS_REGION) || getEnv('AWS_DEFAULT_REGION');
       case 'google-cloud-functions':
         return getEnv('FUNCTION_REGION') || getEnv('GCP_REGION');
@@ -126,55 +128,47 @@ export class CloudDetector extends BaseDetector<CloudInfo> {
     }
   }
 
-  private detectAWS(): boolean {
-    // Check for AWS-specific environment variables
-    if (
-      hasEnv('AWS_EXECUTION_ENV') ||
+  private detectAWSLambda(): boolean {
+    // AWS_EXECUTION_ENV is also set on ECS ("AWS_ECS_FARGATE", "AWS_ECS_EC2"), so only
+    // its Lambda form ("AWS_Lambda_nodejs20.x") identifies a Lambda runtime.
+    return (
+      hasEnv(CLOUD_ENV_VARS.AWS_LAMBDA_FUNCTION_NAME) ||
+      (getEnv(CLOUD_ENV_VARS.AWS_EXECUTION_ENV)?.startsWith('AWS_Lambda_') ?? false) ||
       hasEnv('AWS_LAMBDA_RUNTIME_API') ||
       hasEnv('_HANDLER') ||
       hasEnv('LAMBDA_TASK_ROOT') ||
       hasEnv('LAMBDA_RUNTIME_DIR')
-    ) {
-      return true;
-    }
+    );
+  }
 
-    // Check for ECS metadata
-    if (hasEnv('ECS_CONTAINER_METADATA_URI') || hasEnv('ECS_CONTAINER_METADATA_URI_V4')) {
-      return true;
-    }
-
-    // Check for EC2 metadata service
-    if (fileExists('/sys/hypervisor/uuid')) {
-      return true;
-    }
-
-    return false;
+  private detectAWSECS(): boolean {
+    return (
+      hasEnv('ECS_CONTAINER_METADATA_URI') ||
+      hasEnv('ECS_CONTAINER_METADATA_URI_V4') ||
+      (getEnv(CLOUD_ENV_VARS.AWS_EXECUTION_ENV)?.startsWith('AWS_ECS_') ?? false)
+    );
   }
 
   private detectCloudflareWorkers(): boolean {
-    // Cloudflare Workers specific detection
-    if (typeof global !== 'undefined' && 'caches' in global) {
-      const globalAny = global as any;
-      // Check if caches is not null/undefined before using 'in' operator
-      if (globalAny.caches && typeof globalAny.caches === 'object' && 'default' in globalAny.caches) {
-        return true;
-      }
-    }
-
-    // Check for Cloudflare-specific globals (in a try-catch for safety)
     try {
-      const globalAny = global as any;
-      if (
-        globalAny.CloudflareWorker ||
-        globalAny.MINIFLARE ||
-        (globalAny.navigator && globalAny.navigator.userAgent === 'Cloudflare-Workers')
-      ) {
+      const globals = globalThis as {
+        caches?: unknown;
+        CloudflareWorker?: unknown;
+        MINIFLARE?: unknown;
+        navigator?: { userAgent?: unknown } | null;
+      };
+      // Workers expose the default Cache API instance as `caches.default`.
+      if (globals.caches && typeof globals.caches === 'object' && 'default' in globals.caches) {
         return true;
       }
+      return Boolean(
+        globals.CloudflareWorker ||
+          globals.MINIFLARE ||
+          globals.navigator?.userAgent === 'Cloudflare-Workers',
+      );
     } catch {
-      // Ignore errors
+      // Exotic globals (getters that throw) mean "not detected".
+      return false;
     }
-
-    return false;
   }
 }

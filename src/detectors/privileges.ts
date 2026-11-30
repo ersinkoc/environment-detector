@@ -3,6 +3,8 @@ import type { PrivilegeInfo } from '@/types';
 import { BaseDetector } from '@/core/detector';
 import { getUID, getGID, getUsername, isRoot, execSync } from '@/utils/process';
 
+const UNIX_ADMIN_GROUPS = new Set(['admin', 'sudo', 'wheel', 'root']);
+
 export class PrivilegeDetector extends BaseDetector<PrivilegeInfo> {
   public readonly name = 'privileges';
 
@@ -38,33 +40,8 @@ export class PrivilegeDetector extends BaseDetector<PrivilegeInfo> {
   }
 
   private isWindowsAdmin(): boolean {
-    try {
-      // Check if running as administrator on Windows
-      // This command will fail if not running as admin
-      const result = execSync('net session 2>nul');
-      return result !== null;
-    } catch {
-      // Try alternative method using whoami
-      try {
-        const whoami = execSync('whoami /groups');
-        if (whoami) {
-          // Check if the user is in the Administrators group
-          return whoami.toLowerCase().includes('s-1-5-32-544') || 
-                 whoami.toLowerCase().includes('administrators');
-        }
-        // If whoami returns null/undefined, fall through to next method
-      } catch {
-        // whoami failed, try next method
-      }
-      
-      // Fallback: try to access a system directory that requires admin rights
-      try {
-        const systemDir = execSync('dir "%SystemRoot%\\System32\\config" 2>nul');
-        return systemDir !== null;
-      } catch {
-        return false;
-      }
-    }
+    // `net session` only succeeds in an elevated (administrator) process.
+    return execSync('net session 2>nul') !== null;
   }
 
   private isUnixAdmin(): boolean {
@@ -73,28 +50,12 @@ export class PrivilegeDetector extends BaseDetector<PrivilegeInfo> {
       return true;
     }
 
-    // Check if user is in admin/sudo groups
-    try {
-      const groups = execSync('groups');
-      if (groups) {
-        const groupList = groups.toLowerCase();
-        return (
-          groupList.includes('admin') ||
-          groupList.includes('sudo') ||
-          groupList.includes('wheel') ||
-          groupList.includes('root')
-        );
-      }
-    } catch {
-      // Fallback: check /etc/sudoers or /etc/group
-      try {
-        const sudoCheck = execSync('sudo -n true 2>/dev/null');
-        return sudoCheck !== null;
-      } catch {
-        return false;
-      }
+    // Check whether the user belongs to an administrative group. Group names are matched
+    // exactly: "lpadmin" (printer admins) or "sudoers-audit" are not administrative groups.
+    const groups = execSync('groups');
+    if (!groups) {
+      return false;
     }
-
-    return false;
+    return groups.split(/\s+/).some((group) => UNIX_ADMIN_GROUPS.has(group.toLowerCase()));
   }
 }

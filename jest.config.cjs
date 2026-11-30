@@ -1,25 +1,25 @@
 /** @type {import('jest').Config} */
-export default {
+module.exports = {
   preset: 'ts-jest',
   testEnvironment: 'node',
   roots: ['<rootDir>/src', '<rootDir>/tests'],
   testMatch: ['**/__tests__/**/*.ts', '**/?(*.)+(spec|test).ts'],
   transform: {
-    '^.+\\.ts$': ['ts-jest', {
-      useESM: true
-    }],
+    '^.+\\.ts$': ['ts-jest', { tsconfig: 'tsconfig.test.json' }],
   },
   collectCoverageFrom: [
     'src/**/*.ts',
     '!src/**/*.d.ts',
-    '!src/**/index.ts',
+    // Thin entry points: the bin wrapper and a re-export barrel.
+    '!src/cli/index.ts',
+    '!src/plugins/index.ts',
   ],
   coverageThreshold: {
     global: {
-      branches: 80,
-      functions: 80,
-      lines: 80,
-      statements: 80,
+      branches: 98,
+      functions: 99,
+      lines: 99,
+      statements: 99,
     },
   },
   coverageDirectory: 'coverage',
@@ -28,6 +28,4 @@ export default {
     '^@/(.*)$': '<rootDir>/src/$1',
   },
   testTimeout: 10000,
-  verbose: true,
-  extensionsToTreatAsEsm: ['.ts']
 };

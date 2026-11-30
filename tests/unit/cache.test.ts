@@ -54,8 +54,8 @@ describe('Cache', () => {
     it('should expire values after TTL', async () => {
       cache.set('key1', 'value1', 100); // 100ms TTL
       expect(cache.get('key1')).toBe('value1');
-      
-      await new Promise(resolve => setTimeout(resolve, 150));
+
+      await new Promise((resolve) => setTimeout(resolve, 150));
       expect(cache.get('key1')).toBeUndefined();
     });
 
@@ -73,7 +73,7 @@ describe('Cache', () => {
     it('should disable caching when disabled', () => {
       cache.disable();
       expect(cache.isEnabled()).toBe(false);
-      
+
       cache.set('key1', 'value1');
       expect(cache.get('key1')).toBeUndefined();
       expect(cache.has('key1')).toBe(false);
@@ -89,7 +89,7 @@ describe('Cache', () => {
       cache.disable();
       cache.enable();
       expect(cache.isEnabled()).toBe(true);
-      
+
       cache.set('key1', 'value1');
       expect(cache.get('key1')).toBe('value1');
     });
@@ -99,7 +99,7 @@ describe('Cache', () => {
     it('should return cache statistics', () => {
       cache.set('key1', 'value1');
       cache.set('key2', 'value2');
-      
+
       expect(cache.size()).toBe(2);
       expect(cache.isEnabled()).toBe(true);
       const keys = cache.keys();

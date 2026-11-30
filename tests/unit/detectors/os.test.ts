@@ -28,7 +28,7 @@ describe('OSDetector', () => {
 
     it('should detect Windows correctly', () => {
       const result = detector.detect() as any;
-      
+
       expect(result.platform).toBe('win32');
       expect(result.type).toBe('windows');
       expect(result.isWindows).toBe(true);
@@ -50,7 +50,7 @@ describe('OSDetector', () => {
 
     it('should detect macOS correctly', () => {
       const result = detector.detect() as any;
-      
+
       expect(result.platform).toBe('darwin');
       expect(result.type).toBe('macos');
       expect(result.isWindows).toBe(false);
@@ -72,7 +72,7 @@ describe('OSDetector', () => {
 
     it('should detect Linux correctly', () => {
       const result = detector.detect() as any;
-      
+
       expect(result.platform).toBe('linux');
       expect(result.type).toBe('linux');
       expect(result.isWindows).toBe(false);
@@ -82,7 +82,6 @@ describe('OSDetector', () => {
       expect(result.version).toBe('Linux version 5.15.0');
       expect(result.release).toBe('5.15.0-56-generic');
     });
-
   });
 
   describe('Unknown platform', () => {
@@ -95,7 +94,7 @@ describe('OSDetector', () => {
 
     it('should handle unknown platforms', () => {
       const result = detector.detect() as any;
-      
+
       expect(result.platform).toBe('freebsd');
       expect(result.type).toBe('unknown');
       expect(result.isWindows).toBe(false);
@@ -110,10 +109,10 @@ describe('OSDetector', () => {
       mockOs.platform.mockReturnValue('linux');
       mockOs.release.mockReturnValue('5.15.0');
       mockOs.arch.mockReturnValue('x64');
-      
+
       const result1 = cachedDetector.detect() as any;
       const result2 = cachedDetector.detect() as any;
-      
+
       expect(result1).toBe(result2);
       expect(mockOs.platform).toHaveBeenCalledTimes(1);
     });
@@ -122,10 +121,10 @@ describe('OSDetector', () => {
       mockOs.platform.mockReturnValue('linux');
       mockOs.release.mockReturnValue('5.15.0');
       mockOs.arch.mockReturnValue('x64');
-      
+
       const result1 = detector.detect() as any;
       const result2 = detector.detect() as any;
-      
+
       expect(result1).toEqual(result2);
       expect(mockOs.platform).toHaveBeenCalledTimes(2);
     });

@@ -19,10 +19,12 @@ export function getEnvBoolean(key: string, defaultValue = false): boolean {
 
 export function execSync(command: string): string | null {
   try {
-    return child_process.execSync(command, {
-      encoding: 'utf8',
-      stdio: ['pipe', 'pipe', 'ignore'],
-    }).trim();
+    return child_process
+      .execSync(command, {
+        encoding: 'utf8',
+        stdio: ['pipe', 'pipe', 'ignore'],
+      })
+      .trim();
   } catch {
     return null;
   }

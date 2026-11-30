@@ -15,7 +15,12 @@ export class Cache {
     return Cache.instance;
   }
 
-  public get<T>(key: string): T | undefined {
+  /**
+   * Returns the cached value, or `undefined` when it is missing or expired.
+   * `maxAge` lets a reader with a shorter timeout than the writer treat an
+   * older (but not yet expired) entry as stale.
+   */
+  public get<T>(key: string, maxAge?: number): T | undefined {
     if (!this.enabled) {
       return undefined;
     }
@@ -25,9 +30,12 @@ export class Cache {
       return undefined;
     }
 
-    const now = Date.now();
-    if (now - entry.timestamp > entry.timeout) {
+    const age = Date.now() - entry.timestamp;
+    if (age > entry.timeout) {
       this.store.delete(key);
+      return undefined;
+    }
+    if (maxAge !== undefined && age > maxAge) {
       return undefined;
     }
 

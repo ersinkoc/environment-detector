@@ -27,7 +27,7 @@ describe('OSDetector', () => {
       mockOs.version.mockReturnValue('Windows 10 Pro');
 
       const result = detector.detect() as any;
-      
+
       expect(result).toEqual({
         platform: 'win32',
         type: 'windows',
@@ -47,7 +47,7 @@ describe('OSDetector', () => {
       mockOs.version.mockReturnValue('Darwin Kernel Version 20.3.0');
 
       const result = detector.detect() as any;
-      
+
       expect(result).toEqual({
         platform: 'darwin',
         type: 'macos',
@@ -67,7 +67,7 @@ describe('OSDetector', () => {
       mockOs.version.mockReturnValue('#1 SMP Debian 5.10.46-4');
 
       const result = detector.detect() as any;
-      
+
       expect(result).toEqual({
         platform: 'linux',
         type: 'linux',
@@ -92,12 +92,11 @@ describe('OSDetector', () => {
       // Second call should use cache
       const result2 = detector.detect() as any;
       expect(result2).toEqual(result1);
-      
+
       // OS methods should only be called once due to caching
       expect(mockOs.platform).toHaveBeenCalledTimes(1);
     });
   });
-
 
   describe('error handling', () => {
     it('should return default values when detection fails', () => {

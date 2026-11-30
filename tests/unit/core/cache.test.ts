@@ -64,7 +64,7 @@ describe('Cache', () => {
     it('should expire entries after timeout', () => {
       cache.set('test', 'value', 1000);
       expect(cache.get('test')).toBe('value');
-      
+
       jest.advanceTimersByTime(1001);
       expect(cache.get('test')).toBeUndefined();
     });
@@ -78,7 +78,7 @@ describe('Cache', () => {
     it('should clean up expired entries on access', () => {
       cache.set('test', 'value', 1000);
       jest.advanceTimersByTime(1001);
-      
+
       expect(cache.size()).toBe(1);
       cache.get('test'); // Should trigger cleanup
       expect(cache.size()).toBe(0);
@@ -87,10 +87,10 @@ describe('Cache', () => {
     it('should clean up expired entries on has check', () => {
       cache.set('test', 'value', 1000);
       expect(cache.has('test')).toBe(true);
-      
+
       jest.advanceTimersByTime(1001);
       expect(cache.has('test')).toBe(false);
-      
+
       expect(cache.size()).toBe(0);
     });
   });

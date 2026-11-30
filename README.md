@@ -65,8 +65,8 @@ const info: EnvironmentInfo = detector.getEnvironmentInfo();
 - **Linux** (`isLinux`) - Detects Linux distributions
 
 ### Container Environments
-- **Docker** (`isDocker`) - Detects Docker containers via `.dockerenv`, cgroups, and mount info
-- **WSL** (`isWSL`) - Detects Windows Subsystem for Linux (v1 and v2)
+- **Docker** (`isDocker`) - Detects Docker containers via `/.dockerenv`, cgroups (v1 and v2), and the container's own root/bind mounts (a Docker *host* is not reported as a container)
+- **WSL** (`isWSL`) - Detects Windows Subsystem for Linux (v1 and v2) via `WSL_DISTRO_NAME`, `/proc/version` and WSL interop (containers running on Docker Desktop's WSL 2 kernel are reported as Docker, not WSL)
 - **Kubernetes** (`isKubernetes`) - Detects Kubernetes pods via service accounts and env vars
 
 ### CI/CD Platforms
@@ -80,9 +80,13 @@ const info: EnvironmentInfo = detector.getEnvironmentInfo();
 - **AppVeyor** - `APPVEYOR`
 - **AWS CodeBuild** - `CODEBUILD_BUILD_ID`
 - **TeamCity** - `TEAMCITY_VERSION`
+- **Other providers** - any non-empty `CI` other than `false`/`0` (e.g. `CI=woodpecker`), `CONTINUOUS_INTEGRATION`, `BUILD_NUMBER` or `CI_NAME` (reported as provider `unknown`)
+
+`isPR` uses each provider's documented pull request variables (e.g. `GITHUB_EVENT_NAME` `pull_request`/`pull_request_target`, `CODEBUILD_WEBHOOK_TRIGGER=pr/<n>`).
 
 ### Cloud Platforms
-- **AWS Lambda** - Environment variables and execution context
+- **AWS Lambda** - `AWS_LAMBDA_FUNCTION_NAME`, `AWS_EXECUTION_ENV=AWS_Lambda_*`, Lambda runtime variables
+- **AWS ECS / Fargate** (`aws-ecs`, not serverless) - ECS metadata endpoint variables, `AWS_EXECUTION_ENV=AWS_ECS_*`
 - **Google Cloud Functions/Run** - `FUNCTION_NAME`, `K_SERVICE`
 - **Azure Functions** - `WEBSITE_SITE_NAME` + function indicators
 - **Vercel** - `VERCEL`, `VERCEL_ENV`
@@ -123,7 +127,19 @@ env.clearCache()              // Clear detection cache
 env.enableCache()             // Enable caching
 env.disableCache()            // Disable caching
 env.reset()                   // Reset all detectors
+
+// Plugins
+await env.use(plugin)         // Install a plugin (plugins are shared process-wide)
+await env.removePlugin(name)  // Uninstall it
+env.getPlugins()              // Installed plugins
+env.getPluginDetector(name)   // A detector registered by a plugin
+await env.getPluginResults()  // { [detectorName]: result } for all plugin detectors
 ```
+
+Results are cached for `cacheTimeout` ms (default 60 s) in a cache shared by all
+instances; each instance only accepts cached results younger than its own
+`cacheTimeout`. Call `env.clearCache()` after changing `process.env` if you need
+fresh results immediately.
 
 ### EnvironmentInfo Object
 
@@ -273,7 +289,13 @@ class CustomPlugin extends BasePlugin {
 // Use the plugin
 const detector = new EnvironmentDetector();
 await detector.use(new CustomPlugin());
+
+detector.getPluginDetector('custom')?.detect(); // { isCustom: true | false }
+await detector.getPluginResults();              // { custom: { isCustom: ... } }
 ```
+
+The CLI loads plugin files (ESM or CommonJS, default export) with `--plugin` and adds
+their detector results to its output (under `plugins` with `--json`).
 
 ## Performance
 
@@ -336,8 +358,8 @@ See the [`examples/`](./examples) directory for:
 
 - [Basic JavaScript usage](./examples/basic-usage/)
 - [TypeScript usage](./examples/typescript-usage/)  
+- [Advanced usage](./examples/advanced-usage/)
 - [Custom plugin development](./examples/plugin-example/)
-- [CLI usage examples](./examples/cli-usage/)
 
 ## Contributing
 
@@ -363,7 +385,10 @@ npm install
 npm test
 
 # Run tests with coverage
-npm run test:ci
+npm run test:coverage
+
+# Verify the packed package (ESM, CommonJS, types, bin)
+npm run build && npm run test:package
 
 # Build the package
 npm run build
@@ -381,7 +406,6 @@ MIT © [Ersin Koc](https://github.com/ersinkoc)
 
 ## Support
 
-- 📖 [Documentation](./docs/)
 - 🐛 [Issues](https://github.com/ersinkoc/environment-detector/issues)
 - 💬 [Discussions](https://github.com/ersinkoc/environment-detector/discussions)
 

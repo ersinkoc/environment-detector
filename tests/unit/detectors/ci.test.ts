@@ -1,382 +1,137 @@
 import { CIDetector } from '../../../src/detectors/ci';
-import * as processUtils from '../../../src/utils/process';
 import type { CIInfo } from '../../../src/types';
+import { useIsolatedEnv } from '../../helpers/env';
 
-jest.mock('../../../src/utils/process');
+describe('CIDetector (documented provider variables)', () => {
+  const setEnv = useIsolatedEnv();
+  const detect = (): CIInfo => new CIDetector({ cache: false }).detect() as CIInfo;
 
-describe('CIDetector', () => {
-  let detector: CIDetector;
-  const mockProcessUtils = processUtils as jest.Mocked<typeof processUtils>;
-
-  beforeEach(() => {
-    detector = new CIDetector({ cache: false });
-    jest.clearAllMocks();
-    
-    // Default all mocks to return false/undefined
-    mockProcessUtils.getEnvBoolean.mockReturnValue(false);
-    mockProcessUtils.hasEnv.mockReturnValue(false);
-    mockProcessUtils.getEnv.mockReturnValue(undefined);
+  it('reports no CI in an empty environment', () => {
+    expect(detect()).toEqual({ isCI: false });
   });
 
-  describe('detect', () => {
-    it('should return isCI false when no CI environment detected', () => {
-      const result = detector.detect() as CIInfo;
-      
-      expect(result).toEqual({ isCI: false });
-    });
-
-    it('should detect CI with generic CI env var', () => {
-      mockProcessUtils.getEnvBoolean.mockImplementation((key) => key === 'CI');
-      
-      const result = detector.detect() as CIInfo;
-      
+  describe('generic variables', () => {
+    it.each([
+      ['CI', 'true'],
+      ['CI', '1'],
+      ['CI', 'True'],
+      ['CI', 'woodpecker'],
+      ['CONTINUOUS_INTEGRATION', 'true'],
+      ['BUILD_NUMBER', '42'],
+      ['CI_NAME', 'codeship'],
+    ])('%s=%s means CI', (name, value) => {
+      setEnv({ [name]: value });
+      const result = detect();
       expect(result.isCI).toBe(true);
       expect(result.provider).toBe('unknown');
     });
 
-    it('should detect CI with CONTINUOUS_INTEGRATION env var', () => {
-      mockProcessUtils.getEnvBoolean.mockImplementation((key) => key === 'CONTINUOUS_INTEGRATION');
-      
-      const result = detector.detect() as CIInfo;
-      
-      expect(result.isCI).toBe(true);
+    it.each([['false'], ['0'], ['']])('CI=%j alone is not CI', (value) => {
+      setEnv({ CI: value });
+      expect(detect().isCI).toBe(false);
     });
 
-    it('should detect CI with BUILD_NUMBER env var', () => {
-      mockProcessUtils.hasEnv.mockImplementation((key) => key === 'BUILD_NUMBER');
-      
-      const result = detector.detect() as CIInfo;
-      
-      expect(result.isCI).toBe(true);
+    it('uses CI_NAME as the display name for unknown providers', () => {
+      setEnv({ CI: 'true', CI_NAME: 'codeship' });
+      expect(detect().name).toBe('codeship');
     });
 
-    it('should detect CI with CI_NAME env var', () => {
-      mockProcessUtils.hasEnv.mockImplementation((key) => key === 'CI_NAME');
-      mockProcessUtils.getEnv.mockImplementation((key) => key === 'CI_NAME' ? 'CustomCI' : undefined);
-      
-      const result = detector.detect() as CIInfo;
-      
-      expect(result.isCI).toBe(true);
-      expect(result.name).toBe('CustomCI');
+    it('falls back to "Unknown CI"', () => {
+      setEnv({ CI: 'true' });
+      expect(detect().name).toBe('Unknown CI');
+    });
+
+    it.each([['PR_NUMBER'], ['PULL_REQUEST_ID'], ['PULL_REQUEST']])(
+      'detects a pull request from %s for unknown providers',
+      (name) => {
+        setEnv({ CI: 'true', [name]: '7' });
+        expect(detect().isPR).toBe(true);
+      },
+    );
+  });
+
+  describe.each<[string, Record<string, string>, CIInfo['provider'], string]>([
+    ['GitHub Actions', { CI: 'true', GITHUB_ACTIONS: 'true' }, 'github-actions', 'GitHub Actions'],
+    ['GitLab CI', { CI: 'true', GITLAB_CI: 'true' }, 'gitlab-ci', 'GitLab CI'],
+    [
+      'Travis CI',
+      { CI: 'true', TRAVIS: 'true', TRAVIS_PULL_REQUEST: 'false' },
+      'travis-ci',
+      'Travis CI',
+    ],
+    ['CircleCI', { CI: 'true', CIRCLECI: 'true' }, 'circleci', 'CircleCI'],
+    ['Jenkins', { JENKINS_URL: 'https://ci.example/', BUILD_NUMBER: '3' }, 'jenkins', 'Jenkins'],
+    ['Azure Pipelines', { TF_BUILD: 'True' }, 'azure-pipelines', 'Azure Pipelines'],
+    [
+      'Bitbucket Pipelines',
+      { CI: 'true', BITBUCKET_BUILD_NUMBER: '9' },
+      'bitbucket-pipelines',
+      'Bitbucket Pipelines',
+    ],
+    ['TeamCity', { TEAMCITY_VERSION: '2024.03' }, 'teamcity', 'TeamCity'],
+    ['AppVeyor', { CI: 'True', APPVEYOR: 'True' }, 'appveyor', 'AppVeyor'],
+    ['AWS CodeBuild', { CODEBUILD_BUILD_ID: 'proj:1234' }, 'codebuild', 'AWS CodeBuild'],
+  ])('%s', (_label, vars, provider, name) => {
+    it('is detected with its documented variables', () => {
+      setEnv(vars);
+      expect(detect()).toEqual({ isCI: true, provider, name, isPR: false });
     });
   });
 
-  describe('GitHub Actions detection', () => {
-    it('should detect GitHub Actions', () => {
-      mockProcessUtils.getEnvBoolean.mockImplementation((key) => key === 'GITHUB_ACTIONS');
-      mockProcessUtils.hasEnv.mockImplementation((key) => key === 'GITHUB_ACTIONS');
-      
-      const result = detector.detect() as CIInfo;
-      
-      expect(result.isCI).toBe(true);
-      expect(result.provider).toBe('github-actions');
-      expect(result.name).toBe('GitHub Actions');
-      expect(result.isPR).toBe(false);
+  describe('pull request detection', () => {
+    it.each<[string, Record<string, string>]>([
+      ['GitHub pull_request', { GITHUB_ACTIONS: 'true', GITHUB_EVENT_NAME: 'pull_request' }],
+      [
+        'GitHub pull_request_target',
+        { GITHUB_ACTIONS: 'true', GITHUB_EVENT_NAME: 'pull_request_target' },
+      ],
+      ['GitLab merge request', { GITLAB_CI: 'true', CI_MERGE_REQUEST_ID: '5' }],
+      ['GitLab external PR', { GITLAB_CI: 'true', CI_EXTERNAL_PULL_REQUEST_IID: '5' }],
+      ['Travis PR number', { TRAVIS: 'true', TRAVIS_PULL_REQUEST: '17' }],
+      [
+        'CircleCI PR URL',
+        { CIRCLECI: 'true', CIRCLE_PULL_REQUEST: 'https://github.com/o/r/pull/1' },
+      ],
+      ['CircleCI PR number', { CIRCLECI: 'true', CIRCLE_PR_NUMBER: '1' }],
+      ['Jenkins multibranch', { JENKINS_URL: 'x', CHANGE_ID: '12' }],
+      ['Jenkins ghprb', { JENKINS_URL: 'x', ghprbPullId: '12' }],
+      ['Azure Pipelines', { TF_BUILD: 'True', SYSTEM_PULLREQUEST_PULLREQUESTID: '99' }],
+      ['Bitbucket', { BITBUCKET_BUILD_NUMBER: '1', BITBUCKET_PR_ID: '4' }],
+      ['TeamCity', { TEAMCITY_VERSION: '1', TEAMCITY_PULL_REQUEST_NUMBER: '4' }],
+      ['AppVeyor', { APPVEYOR: 'True', APPVEYOR_PULL_REQUEST_NUMBER: '4' }],
+      ['CodeBuild', { CODEBUILD_BUILD_ID: 'p:1', CODEBUILD_WEBHOOK_TRIGGER: 'pr/42' }],
+    ])('%s', (_label, vars) => {
+      setEnv(vars);
+      expect(detect().isPR).toBe(true);
     });
 
-    it('should detect pull request in GitHub Actions', () => {
-      mockProcessUtils.getEnvBoolean.mockImplementation((key) => key === 'GITHUB_ACTIONS');
-      mockProcessUtils.hasEnv.mockImplementation((key) => key === 'GITHUB_ACTIONS');
-      mockProcessUtils.getEnv.mockImplementation((key) => 
-        key === 'GITHUB_EVENT_NAME' ? 'pull_request' : undefined
-      );
-      
-      const result = detector.detect() as CIInfo;
-      
-      expect(result.isPR).toBe(true);
-    });
-  });
-
-  describe('GitLab CI detection', () => {
-    it('should detect GitLab CI', () => {
-      mockProcessUtils.getEnvBoolean.mockImplementation((key) => key === 'GITLAB_CI');
-      mockProcessUtils.hasEnv.mockImplementation((key) => key === 'GITLAB_CI');
-      
-      const result = detector.detect() as CIInfo;
-      
-      expect(result.isCI).toBe(true);
-      expect(result.provider).toBe('gitlab-ci');
-      expect(result.name).toBe('GitLab CI');
+    it.each<[string, Record<string, string>]>([
+      ['GitHub push', { GITHUB_ACTIONS: 'true', GITHUB_EVENT_NAME: 'push' }],
+      ['Travis push build', { TRAVIS: 'true', TRAVIS_PULL_REQUEST: 'false' }],
+      // Regression: an unset TRAVIS_PULL_REQUEST used to be reported as a pull request.
+      ['Travis without TRAVIS_PULL_REQUEST', { TRAVIS: 'true' }],
+      // Regression: CODEBUILD_WEBHOOK_HEAD_REF is the source branch, never refs/pull/*.
+      [
+        'CodeBuild push webhook',
+        {
+          CODEBUILD_BUILD_ID: 'p:1',
+          CODEBUILD_WEBHOOK_TRIGGER: 'branch/main',
+          CODEBUILD_WEBHOOK_HEAD_REF: 'refs/heads/main',
+        },
+      ],
+      ['CodeBuild manual build', { CODEBUILD_BUILD_ID: 'p:1' }],
+    ])('%s is not a pull request', (_label, vars) => {
+      setEnv(vars);
+      expect(detect().isPR).toBe(false);
     });
 
-    it('should detect merge request with CI_MERGE_REQUEST_ID', () => {
-      mockProcessUtils.getEnvBoolean.mockImplementation((key) => key === 'GITLAB_CI');
-      mockProcessUtils.hasEnv.mockImplementation((key) => key === 'GITLAB_CI' || key === 'CI_MERGE_REQUEST_ID');
-      
-      const result = detector.detect() as CIInfo;
-      
-      expect(result.isPR).toBe(true);
-    });
-
-    it('should detect external pull request', () => {
-      mockProcessUtils.getEnvBoolean.mockImplementation((key) => key === 'GITLAB_CI');
-      mockProcessUtils.hasEnv.mockImplementation((key) => key === 'GITLAB_CI' || key === 'CI_EXTERNAL_PULL_REQUEST_IID');
-      
-      const result = detector.detect() as CIInfo;
-      
-      expect(result.isPR).toBe(true);
-    });
-  });
-
-  describe('Travis CI detection', () => {
-    it('should detect Travis CI', () => {
-      mockProcessUtils.getEnvBoolean.mockImplementation((key) => key === 'TRAVIS');
-      mockProcessUtils.hasEnv.mockImplementation((key) => key === 'TRAVIS');
-      
-      const result = detector.detect() as CIInfo;
-      
-      expect(result.isCI).toBe(true);
-      expect(result.provider).toBe('travis-ci');
-      expect(result.name).toBe('Travis CI');
-    });
-
-    it('should detect pull request when TRAVIS_PULL_REQUEST is not false', () => {
-      mockProcessUtils.getEnvBoolean.mockImplementation((key) => key === 'TRAVIS');
-      mockProcessUtils.hasEnv.mockImplementation((key) => key === 'TRAVIS');
-      mockProcessUtils.getEnv.mockImplementation((key) => 
-        key === 'TRAVIS_PULL_REQUEST' ? '123' : undefined
-      );
-      
-      const result = detector.detect() as CIInfo;
-      
-      expect(result.isPR).toBe(true);
-    });
-
-    it('should not detect PR when TRAVIS_PULL_REQUEST is false', () => {
-      mockProcessUtils.getEnvBoolean.mockImplementation((key) => key === 'TRAVIS');
-      mockProcessUtils.hasEnv.mockImplementation((key) => key === 'TRAVIS');
-      mockProcessUtils.getEnv.mockImplementation((key) => 
-        key === 'TRAVIS_PULL_REQUEST' ? 'false' : undefined
-      );
-      
-      const result = detector.detect() as CIInfo;
-      
-      expect(result.isPR).toBe(false);
-    });
-  });
-
-  describe('CircleCI detection', () => {
-    it('should detect CircleCI', () => {
-      mockProcessUtils.getEnvBoolean.mockImplementation((key) => key === 'CIRCLECI');
-      mockProcessUtils.hasEnv.mockImplementation((key) => key === 'CIRCLECI');
-      
-      const result = detector.detect() as CIInfo;
-      
-      expect(result.isCI).toBe(true);
-      expect(result.provider).toBe('circleci');
-      expect(result.name).toBe('CircleCI');
-    });
-
-    it('should detect pull request with CIRCLE_PULL_REQUEST', () => {
-      mockProcessUtils.getEnvBoolean.mockImplementation((key) => key === 'CIRCLECI');
-      mockProcessUtils.hasEnv.mockImplementation((key) => key === 'CIRCLECI' || key === 'CIRCLE_PULL_REQUEST');
-      
-      const result = detector.detect() as CIInfo;
-      
-      expect(result.isPR).toBe(true);
-    });
-
-    it('should detect pull request with CIRCLE_PR_NUMBER', () => {
-      mockProcessUtils.getEnvBoolean.mockImplementation((key) => key === 'CIRCLECI');
-      mockProcessUtils.hasEnv.mockImplementation((key) => key === 'CIRCLECI' || key === 'CIRCLE_PR_NUMBER');
-      
-      const result = detector.detect() as CIInfo;
-      
-      expect(result.isPR).toBe(true);
-    });
-  });
-
-  describe('Jenkins detection', () => {
-    it('should detect Jenkins', () => {
-      mockProcessUtils.hasEnv.mockImplementation((key) => key === 'JENKINS_URL');
-      
-      const result = detector.detect() as CIInfo;
-      
-      expect(result.isCI).toBe(true);
-      expect(result.provider).toBe('jenkins');
-      expect(result.name).toBe('Jenkins');
-    });
-
-    it('should detect pull request with CHANGE_ID', () => {
-      mockProcessUtils.hasEnv.mockImplementation((key) => 
-        key === 'JENKINS_URL' || key === 'CHANGE_ID'
-      );
-      
-      const result = detector.detect() as CIInfo;
-      
-      expect(result.isPR).toBe(true);
-    });
-
-    it('should detect GitHub PR plugin', () => {
-      mockProcessUtils.hasEnv.mockImplementation((key) => 
-        key === 'JENKINS_URL' || key === 'ghprbPullId'
-      );
-      
-      const result = detector.detect() as CIInfo;
-      
-      expect(result.isPR).toBe(true);
-    });
-  });
-
-  describe('Azure Pipelines detection', () => {
-    it('should detect Azure Pipelines', () => {
-      mockProcessUtils.getEnvBoolean.mockImplementation((key) => key === 'TF_BUILD');
-      mockProcessUtils.hasEnv.mockImplementation((key) => key === 'TF_BUILD');
-      
-      const result = detector.detect() as CIInfo;
-      
-      expect(result.isCI).toBe(true);
-      expect(result.provider).toBe('azure-pipelines');
-      expect(result.name).toBe('Azure Pipelines');
-    });
-
-    it('should detect pull request', () => {
-      mockProcessUtils.getEnvBoolean.mockImplementation((key) => key === 'TF_BUILD');
-      mockProcessUtils.hasEnv.mockImplementation((key) => key === 'TF_BUILD' || key === 'SYSTEM_PULLREQUEST_PULLREQUESTID');
-      
-      const result = detector.detect() as CIInfo;
-      
-      expect(result.isPR).toBe(true);
-    });
-  });
-
-  describe('Bitbucket Pipelines detection', () => {
-    beforeEach(() => {
-      mockProcessUtils.hasEnv.mockImplementation((key) => key === 'BITBUCKET_BUILD_NUMBER');
-    });
-
-    it('should detect Bitbucket Pipelines', () => {
-      const result = detector.detect() as CIInfo;
-      
-      expect(result.isCI).toBe(true);
-      expect(result.provider).toBe('bitbucket-pipelines');
-      expect(result.name).toBe('Bitbucket Pipelines');
-    });
-
-    it('should detect pull request', () => {
-      mockProcessUtils.hasEnv.mockImplementation((key) => 
-        key === 'BITBUCKET_BUILD_NUMBER' || key === 'BITBUCKET_PR_ID'
-      );
-      
-      const result = detector.detect() as CIInfo;
-      
-      expect(result.isPR).toBe(true);
-    });
-  });
-
-  describe('TeamCity detection', () => {
-    beforeEach(() => {
-      mockProcessUtils.hasEnv.mockImplementation((key) => key === 'TEAMCITY_VERSION');
-    });
-
-    it('should detect TeamCity', () => {
-      const result = detector.detect() as CIInfo;
-      
-      expect(result.isCI).toBe(true);
-      expect(result.provider).toBe('teamcity');
-      expect(result.name).toBe('TeamCity');
-    });
-
-    it('should detect pull request', () => {
-      mockProcessUtils.hasEnv.mockImplementation((key) => 
-        key === 'TEAMCITY_VERSION' || key === 'TEAMCITY_PULL_REQUEST_NUMBER'
-      );
-      
-      const result = detector.detect() as CIInfo;
-      
-      expect(result.isPR).toBe(true);
-    });
-  });
-
-  describe('AppVeyor detection', () => {
-    it('should detect AppVeyor', () => {
-      mockProcessUtils.getEnvBoolean.mockImplementation((key) => key === 'APPVEYOR');
-      mockProcessUtils.hasEnv.mockImplementation((key) => key === 'APPVEYOR');
-      
-      const result = detector.detect() as CIInfo;
-      
-      expect(result.isCI).toBe(true);
-      expect(result.provider).toBe('appveyor');
-      expect(result.name).toBe('AppVeyor');
-    });
-
-    it('should detect pull request', () => {
-      mockProcessUtils.getEnvBoolean.mockImplementation((key) => key === 'APPVEYOR');
-      mockProcessUtils.hasEnv.mockImplementation((key) => key === 'APPVEYOR' || key === 'APPVEYOR_PULL_REQUEST_NUMBER');
-      
-      const result = detector.detect() as CIInfo;
-      
-      expect(result.isPR).toBe(true);
-    });
-  });
-
-  describe('AWS CodeBuild detection', () => {
-    beforeEach(() => {
-      mockProcessUtils.hasEnv.mockImplementation((key) => key === 'CODEBUILD_BUILD_ID');
-    });
-
-    it('should detect AWS CodeBuild', () => {
-      const result = detector.detect() as CIInfo;
-      
-      expect(result.isCI).toBe(true);
-      expect(result.provider).toBe('codebuild');
-      expect(result.name).toBe('AWS CodeBuild');
-    });
-
-    it('should detect pull request', () => {
-      mockProcessUtils.hasEnv.mockImplementation((key) => 
-        key === 'CODEBUILD_BUILD_ID' || key === 'CODEBUILD_WEBHOOK_HEAD_REF'
-      );
-      mockProcessUtils.getEnv.mockImplementation((key) => 
-        key === 'CODEBUILD_WEBHOOK_HEAD_REF' ? 'refs/pull/123/head' : undefined
-      );
-      
-      const result = detector.detect() as CIInfo;
-      
-      expect(result.isPR).toBe(true);
-    });
-
-    it('should not detect PR for non-pull request refs', () => {
-      mockProcessUtils.hasEnv.mockImplementation((key) => 
-        key === 'CODEBUILD_BUILD_ID' || key === 'CODEBUILD_WEBHOOK_HEAD_REF'
-      );
-      mockProcessUtils.getEnv.mockImplementation((key) => 
-        key === 'CODEBUILD_WEBHOOK_HEAD_REF' ? 'refs/heads/main' : undefined
-      );
-      
-      const result = detector.detect() as CIInfo;
-      
-      expect(result.isPR).toBe(false);
-    });
-  });
-
-  describe('Generic PR detection', () => {
-    beforeEach(() => {
-      mockProcessUtils.getEnvBoolean.mockImplementation((key) => key === 'CI');
-    });
-
-    it('should detect PR with PR_NUMBER', () => {
-      mockProcessUtils.hasEnv.mockImplementation((key) => key === 'PR_NUMBER');
-      
-      const result = detector.detect() as CIInfo;
-      
-      expect(result.isPR).toBe(true);
-    });
-
-    it('should detect PR with PULL_REQUEST_ID', () => {
-      mockProcessUtils.hasEnv.mockImplementation((key) => key === 'PULL_REQUEST_ID');
-      
-      const result = detector.detect() as CIInfo;
-      
-      expect(result.isPR).toBe(true);
-    });
-
-    it('should detect PR with PULL_REQUEST', () => {
-      mockProcessUtils.hasEnv.mockImplementation((key) => key === 'PULL_REQUEST');
-      
-      const result = detector.detect() as CIInfo;
-      
-      expect(result.isPR).toBe(true);
+    it('detects CodeBuild PR builds whose head ref is a branch (regression)', () => {
+      setEnv({
+        CODEBUILD_BUILD_ID: 'p:1',
+        CODEBUILD_WEBHOOK_TRIGGER: 'pr/42',
+        CODEBUILD_WEBHOOK_HEAD_REF: 'refs/heads/feature',
+      });
+      expect(detect().isPR).toBe(true);
     });
   });
 });

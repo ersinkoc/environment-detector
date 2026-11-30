@@ -25,13 +25,13 @@ const customDetector = new EnvironmentDetector({
 // Get full environment info with proper TypeScript types
 const info: EnvironmentInfo = customDetector.getEnvironmentInfo();
 
-console.log('\\nDetailed OS Information:');
+console.log('\nDetailed OS Information:');
 console.log(`Platform: ${info.os.type}`);
 console.log(`Version: ${info.os.version}`);
 console.log(`Architecture: ${info.os.arch}`);
 
 if (info.container.isContainer) {
-  console.log('\\nContainer Information:');
+  console.log('\nContainer Information:');
   console.log(`Type: ${info.container.containerType}`);
   if (info.container.isWSL) {
     console.log(`WSL Version: ${info.container.wslVersion}`);
@@ -40,26 +40,26 @@ if (info.container.isContainer) {
 }
 
 if (info.ci.isCI) {
-  console.log('\\nCI/CD Information:');
+  console.log('\nCI/CD Information:');
   console.log(`Provider: ${info.ci.provider}`);
   console.log(`Name: ${info.ci.name}`);
   console.log(`Pull Request: ${info.ci.isPR}`);
 }
 
 if (info.cloud.isCloud) {
-  console.log('\\nCloud Information:');
+  console.log('\nCloud Information:');
   console.log(`Provider: ${info.cloud.provider}`);
   console.log(`Serverless: ${info.cloud.isServerless}`);
   console.log(`Function Name: ${info.cloud.functionName}`);
   console.log(`Region: ${info.cloud.region}`);
 }
 
-console.log('\\nNode.js Information:');
+console.log('\nNode.js Information:');
 console.log(`Version: ${info.node.version}`);
 console.log(`Architecture: ${info.node.arch}`);
 console.log(`Platform: ${info.node.platform}`);
 
-console.log('\\nUser Privileges:');
+console.log('\nUser Privileges:');
 console.log(`Username: ${info.privileges.username}`);
 console.log(`Elevated: ${info.privileges.isElevated}`);
 console.log(`Root: ${info.privileges.isRoot}`);
@@ -68,10 +68,13 @@ if (info.privileges.uid !== undefined) {
   console.log(`UID: ${info.privileges.uid}`);
 }
 
-console.log(`\\nEnvironment Mode: ${info.mode}`);
+console.log(`\nEnvironment Mode: ${info.mode}`);
 
 // Async usage
 async function asyncExample() {
-  console.log('\\nAsync detection:');
+  console.log('\nAsync detection:');
   const asyncInfo = await customDetector.getEnvironmentInfoAsync();
   console.log(`Async detection completed for ${asyncInfo.os.type}`);
+}
+
+asyncExample().catch(console.error);

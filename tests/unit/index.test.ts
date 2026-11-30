@@ -21,7 +21,7 @@ jest.mock('../../src/version', () => ({ VERSION: '1.0.0' }));
 
 describe('EnvironmentDetector', () => {
   let detector: EnvironmentDetector;
-  
+
   // Mock detector instances
   const mockOSDetector = {
     detect: jest.fn().mockReturnValue({
@@ -33,7 +33,7 @@ describe('EnvironmentDetector', () => {
     }),
     reset: jest.fn(),
   };
-  
+
   const mockContainerDetector = {
     detect: jest.fn().mockReturnValue({
       isContainer: false,
@@ -43,14 +43,14 @@ describe('EnvironmentDetector', () => {
     }),
     reset: jest.fn(),
   };
-  
+
   const mockCIDetector = {
     detect: jest.fn().mockReturnValue({
       isCI: false,
     }),
     reset: jest.fn(),
   };
-  
+
   const mockCloudDetector = {
     detect: jest.fn().mockReturnValue({
       isCloud: false,
@@ -58,7 +58,7 @@ describe('EnvironmentDetector', () => {
     }),
     reset: jest.fn(),
   };
-  
+
   const mockNodeDetector = {
     detect: jest.fn().mockReturnValue({
       version: '18.0.0',
@@ -68,12 +68,12 @@ describe('EnvironmentDetector', () => {
     }),
     reset: jest.fn(),
   };
-  
+
   const mockModeDetector = {
     detect: jest.fn().mockReturnValue('development'),
     reset: jest.fn(),
   };
-  
+
   const mockPrivilegeDetector = {
     detect: jest.fn().mockReturnValue({
       isElevated: false,
@@ -82,13 +82,13 @@ describe('EnvironmentDetector', () => {
     }),
     reset: jest.fn(),
   };
-  
+
   const mockPluginManager = {
     use: jest.fn(),
     remove: jest.fn(),
     getInstance: jest.fn(),
   };
-  
+
   const mockCache = {
     clear: jest.fn(),
     enable: jest.fn(),
@@ -99,18 +99,32 @@ describe('EnvironmentDetector', () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
-    
+
     // Setup constructor mocks
-    (OSDetector as jest.MockedClass<typeof OSDetector>).mockImplementation(() => mockOSDetector as any);
-    (ContainerDetector as jest.MockedClass<typeof ContainerDetector>).mockImplementation(() => mockContainerDetector as any);
-    (CIDetector as jest.MockedClass<typeof CIDetector>).mockImplementation(() => mockCIDetector as any);
-    (CloudDetector as jest.MockedClass<typeof CloudDetector>).mockImplementation(() => mockCloudDetector as any);
-    (NodeDetector as jest.MockedClass<typeof NodeDetector>).mockImplementation(() => mockNodeDetector as any);
-    (EnvironmentModeDetector as jest.MockedClass<typeof EnvironmentModeDetector>).mockImplementation(() => mockModeDetector as any);
-    (PrivilegeDetector as jest.MockedClass<typeof PrivilegeDetector>).mockImplementation(() => mockPrivilegeDetector as any);
+    (OSDetector as jest.MockedClass<typeof OSDetector>).mockImplementation(
+      () => mockOSDetector as any,
+    );
+    (ContainerDetector as jest.MockedClass<typeof ContainerDetector>).mockImplementation(
+      () => mockContainerDetector as any,
+    );
+    (CIDetector as jest.MockedClass<typeof CIDetector>).mockImplementation(
+      () => mockCIDetector as any,
+    );
+    (CloudDetector as jest.MockedClass<typeof CloudDetector>).mockImplementation(
+      () => mockCloudDetector as any,
+    );
+    (NodeDetector as jest.MockedClass<typeof NodeDetector>).mockImplementation(
+      () => mockNodeDetector as any,
+    );
+    (
+      EnvironmentModeDetector as jest.MockedClass<typeof EnvironmentModeDetector>
+    ).mockImplementation(() => mockModeDetector as any);
+    (PrivilegeDetector as jest.MockedClass<typeof PrivilegeDetector>).mockImplementation(
+      () => mockPrivilegeDetector as any,
+    );
     (PluginManagerImpl.getInstance as jest.Mock).mockReturnValue(mockPluginManager);
     (Cache.getInstance as jest.Mock).mockReturnValue(mockCache);
-    
+
     detector = new EnvironmentDetector();
   });
 
@@ -128,7 +142,7 @@ describe('EnvironmentDetector', () => {
     it('should pass options to all detectors', () => {
       const options = { cache: true, cacheTimeout: 5000 };
       new EnvironmentDetector(options);
-      
+
       expect(OSDetector).toHaveBeenCalledWith(options);
       expect(ContainerDetector).toHaveBeenCalledWith(options);
       expect(CIDetector).toHaveBeenCalledWith(options);
@@ -150,7 +164,7 @@ describe('EnvironmentDetector', () => {
   describe('getEnvironmentInfo', () => {
     it('should return complete environment information', () => {
       const result = detector.getEnvironmentInfo();
-      
+
       expect(result).toEqual({
         os: mockOSDetector.detect(),
         container: mockContainerDetector.detect(),
@@ -164,7 +178,7 @@ describe('EnvironmentDetector', () => {
 
     it('should call detect on all detectors', () => {
       detector.getEnvironmentInfo();
-      
+
       expect(mockOSDetector.detect).toHaveBeenCalled();
       expect(mockContainerDetector.detect).toHaveBeenCalled();
       expect(mockCIDetector.detect).toHaveBeenCalled();
@@ -178,7 +192,7 @@ describe('EnvironmentDetector', () => {
   describe('getEnvironmentInfoAsync', () => {
     it('should return complete environment information asynchronously', async () => {
       const result = await detector.getEnvironmentInfoAsync();
-      
+
       expect(result).toEqual({
         os: mockOSDetector.detect(),
         container: mockContainerDetector.detect(),
@@ -192,9 +206,9 @@ describe('EnvironmentDetector', () => {
 
     it('should handle async detectors', async () => {
       mockOSDetector.detect.mockReturnValue(Promise.resolve({ platform: 'win32' }));
-      
+
       const result = await detector.getEnvironmentInfoAsync();
-      
+
       expect(result.os).toEqual({ platform: 'win32' });
     });
   });
@@ -285,19 +299,19 @@ describe('EnvironmentDetector', () => {
   describe('cache management', () => {
     it('should clear cache', () => {
       detector.clearCache();
-      
+
       expect(mockCache.clear).toHaveBeenCalled();
     });
 
     it('should enable cache', () => {
       detector.enableCache();
-      
+
       expect(mockCache.enable).toHaveBeenCalled();
     });
 
     it('should disable cache', () => {
       detector.disableCache();
-      
+
       expect(mockCache.disable).toHaveBeenCalled();
     });
   });
@@ -305,7 +319,7 @@ describe('EnvironmentDetector', () => {
   describe('reset', () => {
     it('should reset all detectors', () => {
       detector.reset();
-      
+
       expect(mockOSDetector.reset).toHaveBeenCalled();
       expect(mockContainerDetector.reset).toHaveBeenCalled();
       expect(mockCIDetector.reset).toHaveBeenCalled();
@@ -323,7 +337,7 @@ describe('EnvironmentDetector', () => {
 
     it('should return package info', () => {
       const info = detector.getPackageInfo();
-      
+
       expect(info).toEqual({
         version: '1.0.0',
         detectors: ['os', 'container', 'ci', 'cloud', 'node', 'privileges', 'mode'],
@@ -339,40 +353,40 @@ describe('EnvironmentDetector', () => {
       mockCIDetector.detect.mockReturnValue({ isCI: false });
       mockCloudDetector.detect.mockReturnValue({ isCloud: false });
       mockPrivilegeDetector.detect.mockReturnValue({ isElevated: false });
-      
+
       expect(detector.getEnvironmentSummary()).toBe('linux');
     });
 
     it('should include container info in summary', () => {
       mockOSDetector.detect.mockReturnValue({ type: 'linux' });
-      mockContainerDetector.detect.mockReturnValue({ 
+      mockContainerDetector.detect.mockReturnValue({
         isContainer: true,
-        containerType: 'docker'
+        containerType: 'docker',
       });
-      
+
       expect(detector.getEnvironmentSummary()).toBe('linux+docker');
     });
 
     it('should include generic container in summary when type unknown', () => {
       mockOSDetector.detect.mockReturnValue({ type: 'linux' });
-      mockContainerDetector.detect.mockReturnValue({ 
+      mockContainerDetector.detect.mockReturnValue({
         isContainer: true,
-        containerType: undefined
+        containerType: undefined,
       });
-      
+
       expect(detector.getEnvironmentSummary()).toBe('linux+container');
     });
 
     it('should include all environment flags in summary', () => {
       mockOSDetector.detect.mockReturnValue({ type: 'windows' });
-      mockContainerDetector.detect.mockReturnValue({ 
+      mockContainerDetector.detect.mockReturnValue({
         isContainer: true,
-        containerType: 'wsl'
+        containerType: 'wsl',
       });
       mockCIDetector.detect.mockReturnValue({ isCI: true });
       mockCloudDetector.detect.mockReturnValue({ isCloud: true });
       mockPrivilegeDetector.detect.mockReturnValue({ isElevated: true });
-      
+
       expect(detector.getEnvironmentSummary()).toBe('windows+wsl+ci+cloud+elevated');
     });
   });
