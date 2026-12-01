@@ -1,5 +1,24 @@
 # Changelog
 
+## [Unreleased]
+
+### Changed
+
+- The package is now `"type": "module"`. ESM files are `dist/*.js` (types `dist/*.d.ts`) and CommonJS files `dist/*.cjs` (types `dist/*.d.cts`); in 1.1.0 they were `dist/*.mjs`/`*.d.mts` and `dist/*.js`/`*.d.ts`. `import` and `require()` of `@oxog/environment-detector` and `@oxog/environment-detector/plugins` resolve through `exports` as before, with the same exports; `require()` still returns the default detector.
+- `main` is now `./dist/index.cjs`, `module` `./dist/index.js` and `types` `./dist/index.d.cts`.
+- The `/plugins` subpath now has types under TypeScript's `moduleResolution: "node"` too (`typesVersions`).
+- The `environment-detector` bin (`dist/cli.js`) is now an ES module; its options and output are unchanged.
+- `Cache.name` and `PluginManagerImpl.name` are now `'Cache'` and `'PluginManagerImpl'` (were `'_Cache'` and `'_PluginManagerImpl'`).
+- The errors thrown by `use()`/`removePlugin()` when a plugin's `install`/`uninstall` fails now carry the original error as `cause` (the message is unchanged).
+- `engines.node` is now `>=18` (was `>=16.0.0`; Node 16 is end-of-life and was not tested).
+- `"sideEffects": false` is declared, so bundlers can drop unused exports.
+
+### Internal
+
+- Tooling: adopted oxog-standard (managed CI and Trusted Publishing release workflow, ESLint 10 flat config with typescript-eslint recommended-type-checked, packed-archive checks with publint and Are The Types Wrong).
+- Tests run on vitest 4 instead of jest (same 515 tests, same coverage thresholds).
+- The CommonJS benchmark and example were renamed to `.cjs`; `.prettierrc.js` to `.prettierrc.cjs`.
+
 ## 1.1.0 - 2026-11-30
 
 ### Fixed

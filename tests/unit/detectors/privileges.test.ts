@@ -1,19 +1,20 @@
+import type { Mocked } from 'vitest';
 import { PrivilegeDetector } from '../../../src/detectors/privileges';
 import * as os from 'os';
 import * as processUtils from '../../../src/utils/process';
 import type { PrivilegeInfo } from '../../../src/types';
 
-jest.mock('os');
-jest.mock('../../../src/utils/process');
+vi.mock('os');
+vi.mock('../../../src/utils/process');
 
 describe('PrivilegeDetector', () => {
   let detector: PrivilegeDetector;
-  const mockOs = os as jest.Mocked<typeof os>;
-  const mockProcessUtils = processUtils as jest.Mocked<typeof processUtils>;
+  const mockOs = os as Mocked<typeof os>;
+  const mockProcessUtils = processUtils as Mocked<typeof processUtils>;
 
   beforeEach(() => {
     detector = new PrivilegeDetector({ cache: false });
-    jest.clearAllMocks();
+    vi.clearAllMocks();
 
     // Default mock values
     mockProcessUtils.getUID.mockReturnValue(1000);
@@ -229,7 +230,7 @@ describe('PrivilegeDetector', () => {
 
   describe('Unknown platform privilege detection', () => {
     beforeEach(() => {
-      mockOs.platform.mockReturnValue('freebsd' as any);
+      mockOs.platform.mockReturnValue('freebsd');
     });
 
     it('should return false for admin on unknown platforms', () => {

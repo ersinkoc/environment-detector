@@ -70,7 +70,7 @@ describe('PluginManagerImpl', () => {
     // Clear singleton instance
     (PluginManagerImpl as any).instance = undefined;
     manager = PluginManagerImpl.getInstance();
-    jest.clearAllMocks();
+    vi.clearAllMocks();
   });
 
   describe('getInstance', () => {
@@ -94,7 +94,7 @@ describe('PluginManagerImpl', () => {
     it('should emit plugin:installed event', async () => {
       const plugin = new MockPlugin();
       const context = manager.getContext();
-      const handler = jest.fn();
+      const handler = vi.fn();
 
       context.on('plugin:installed', handler);
       await manager.use(plugin);
@@ -116,7 +116,7 @@ describe('PluginManagerImpl', () => {
       const plugin = new MockPlugin();
       plugin.installError = new Error('Installation failed');
       const context = manager.getContext();
-      const errorHandler = jest.fn();
+      const errorHandler = vi.fn();
 
       context.on('plugin:error', errorHandler);
 
@@ -156,7 +156,7 @@ describe('PluginManagerImpl', () => {
       errorPlugin.shouldThrowOnInstall = true;
 
       const context = manager.getContext();
-      const errorHandler = jest.fn();
+      const errorHandler = vi.fn();
       context.on('plugin:error', errorHandler);
 
       await expect(manager.use(errorPlugin)).rejects.toThrow(
@@ -206,7 +206,7 @@ describe('PluginManagerImpl', () => {
       await manager.use(plugin);
 
       const context = manager.getContext();
-      const handler = jest.fn();
+      const handler = vi.fn();
       context.on('plugin:removed', handler);
 
       await manager.remove('mock-plugin');
@@ -226,7 +226,7 @@ describe('PluginManagerImpl', () => {
       await manager.use(plugin);
 
       const context = manager.getContext();
-      const errorHandler = jest.fn();
+      const errorHandler = vi.fn();
       context.on('plugin:error', errorHandler);
 
       await expect(manager.remove('mock-plugin')).rejects.toThrow(
@@ -260,7 +260,7 @@ describe('PluginManagerImpl', () => {
       await manager.use(errorPlugin);
 
       const context = manager.getContext();
-      const errorHandler = jest.fn();
+      const errorHandler = vi.fn();
       context.on('plugin:error', errorHandler);
 
       await expect(manager.remove('uninstall-error-plugin')).rejects.toThrow(
@@ -334,7 +334,7 @@ describe('PluginManagerImpl', () => {
       await manager.use(plugin1);
       await manager.use(plugin2);
 
-      const removeSpy = jest.spyOn(manager, 'remove');
+      const removeSpy = vi.spyOn(manager, 'remove');
 
       await manager.clear();
 
@@ -352,8 +352,8 @@ describe('PluginManagerImpl', () => {
       // Install plugin first
       await manager.use(plugin1);
 
-      const consoleError = jest.spyOn(console, 'error').mockImplementation();
-      const removeSpy = jest.spyOn(manager, 'remove').mockImplementation((_pluginName: string) => {
+      const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+      const removeSpy = vi.spyOn(manager, 'remove').mockImplementation((_pluginName: string) => {
         throw new Error('Synchronous error in remove');
       });
 
@@ -402,7 +402,7 @@ describe('PluginManagerImpl', () => {
       (plugin as any).detectors = [mockDetector];
 
       const context = manager.getContext();
-      const registerSpy = jest.spyOn(context, 'registerDetector');
+      const registerSpy = vi.spyOn(context, 'registerDetector');
 
       await manager.use(plugin);
 
@@ -443,9 +443,9 @@ describe('PluginManagerImpl', () => {
       const plugin = new MockPlugin();
       const context = manager.getContext();
 
-      const installHandler = jest.fn();
-      const errorHandler = jest.fn();
-      const removeHandler = jest.fn();
+      const installHandler = vi.fn();
+      const errorHandler = vi.fn();
+      const removeHandler = vi.fn();
 
       context.on('plugin:installed', installHandler);
       context.on('plugin:error', errorHandler);
@@ -470,7 +470,7 @@ describe('PluginManagerImpl', () => {
       plugin.installError = installError;
 
       const context = manager.getContext();
-      const errorHandler = jest.fn();
+      const errorHandler = vi.fn();
 
       context.on('plugin:error', errorHandler);
 

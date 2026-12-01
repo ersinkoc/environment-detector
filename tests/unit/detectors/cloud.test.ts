@@ -1,21 +1,22 @@
+import type { Mocked } from 'vitest';
 import { CloudDetector } from '../../../src/detectors/cloud';
 import * as processUtils from '../../../src/utils/process';
 import * as fileUtils from '../../../src/utils/file';
 import type { CloudInfo } from '../../../src/types';
 
-jest.mock('../../../src/utils/process');
-jest.mock('../../../src/utils/file');
+vi.mock('../../../src/utils/process');
+vi.mock('../../../src/utils/file');
 
 describe('CloudDetector', () => {
   let detector: CloudDetector;
-  const mockProcessUtils = processUtils as jest.Mocked<typeof processUtils>;
-  const mockFileUtils = fileUtils as jest.Mocked<typeof fileUtils>;
+  const mockProcessUtils = processUtils as Mocked<typeof processUtils>;
+  const mockFileUtils = fileUtils as Mocked<typeof fileUtils>;
 
   // Save original global object
 
   beforeEach(() => {
     detector = new CloudDetector({ cache: false });
-    jest.clearAllMocks();
+    vi.clearAllMocks();
 
     // Default all mocks to return false/undefined
     mockProcessUtils.hasEnv.mockReturnValue(false);

@@ -1,14 +1,15 @@
+import type { Mocked } from 'vitest';
 import * as os from 'os';
 import { OSDetector } from '../../src/detectors/os';
 
-jest.mock('os', () => ({
-  platform: jest.fn(),
-  release: jest.fn(),
-  arch: jest.fn(),
-  hostname: jest.fn(),
-  version: jest.fn(),
+vi.mock('os', () => ({
+  platform: vi.fn(),
+  release: vi.fn(),
+  arch: vi.fn(),
+  hostname: vi.fn(),
+  version: vi.fn(),
 }));
-const mockOs = os as jest.Mocked<typeof os>;
+const mockOs = os as Mocked<typeof os>;
 
 describe('OSDetector', () => {
   let detector: OSDetector;
@@ -16,7 +17,7 @@ describe('OSDetector', () => {
   beforeEach(() => {
     detector = new OSDetector();
     detector.reset(); // Reset cache
-    jest.clearAllMocks();
+    vi.clearAllMocks();
   });
 
   describe('performDetection', () => {

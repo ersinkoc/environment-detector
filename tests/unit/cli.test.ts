@@ -55,7 +55,7 @@ function harness(info: EnvironmentInfo = INFO): {
   const out: string[] = [];
   const err: string[] = [];
   const detector = new EnvironmentDetector({ cache: false });
-  jest.spyOn(detector, 'getEnvironmentInfo').mockReturnValue(info);
+  vi.spyOn(detector, 'getEnvironmentInfo').mockReturnValue(info);
   const run = (argv: string[], loadModule?: (url: string) => Promise<unknown>): Promise<number> =>
     runCli(argv, {
       io: { stdout: (l) => out.push(l), stderr: (l) => err.push(l) },
@@ -224,7 +224,8 @@ describe('CLI', () => {
     await expect(run(['--benchmark'])).resolves.toBe(0);
     expect(out.join('\n')).toContain('Full Environment Info:');
     expect(out.join('\n')).toContain('Memory Usage:');
-  });
+    // 6 x 1000 uncached detections (the privilege detector runs `groups` each time)
+  }, 60_000);
 
   describe('--plugin', () => {
     const plugin: Plugin = {
@@ -276,8 +277,8 @@ describe('CLI', () => {
   });
 
   it('writes to the console and creates its own detector by default', async () => {
-    const log = jest.spyOn(console, 'log').mockImplementation(() => undefined);
-    const error = jest.spyOn(console, 'error').mockImplementation(() => undefined);
+    const log = vi.spyOn(console, 'log').mockImplementation(() => undefined);
+    const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     try {
       await expect(runCli(['--version'])).resolves.toBe(0);
       await expect(runCli(['--bogus'])).resolves.toBe(1);
@@ -291,7 +292,7 @@ describe('CLI', () => {
   });
 
   it('reports a plugin path that cannot be loaded with the default loader', async () => {
-    const error = jest.spyOn(console, 'error').mockImplementation(() => undefined);
+    const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     try {
       await expect(runCli(['--plugin', 'does-not-exist.js'])).resolves.toBe(1);
       expect(String(error.mock.calls[0]?.[0])).toContain('Failed to load plugin');

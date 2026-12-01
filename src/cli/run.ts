@@ -90,7 +90,7 @@ const CHECKS: Record<string, { description: string; read: (env: EnvironmentDetec
   };
 
 const defaultIO: CliIO = {
-  // eslint-disable-next-line no-console
+  // eslint-disable-next-line no-console -- the CLI prints its results to stdout
   stdout: (line) => console.log(line),
   stderr: (line) => console.error(line),
 };

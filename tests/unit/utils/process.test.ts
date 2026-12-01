@@ -1,3 +1,4 @@
+import type { MockedFunction } from 'vitest';
 import * as child_process from 'child_process';
 import * as os from 'os';
 import {
@@ -13,8 +14,8 @@ import {
   parseNodeVersion,
 } from '../../../src/utils/process';
 
-jest.mock('child_process');
-jest.mock('os');
+vi.mock('child_process');
+vi.mock('os');
 
 describe('Process utils', () => {
   const originalEnv = process.env;
@@ -22,7 +23,7 @@ describe('Process utils', () => {
   const originalGetgid = process.getgid;
 
   beforeEach(() => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
     process.env = { ...originalEnv };
   });
 
@@ -149,12 +150,10 @@ describe('Process utils', () => {
   });
 
   describe('execSync', () => {
-    const mockExecSync = child_process.execSync as jest.MockedFunction<
-      typeof child_process.execSync
-    >;
+    const mockExecSync = child_process.execSync as MockedFunction<typeof child_process.execSync>;
 
     it('should execute command and return trimmed output', () => {
-      mockExecSync.mockReturnValue('  command output  \n' as any);
+      mockExecSync.mockReturnValue('  command output  \n');
 
       const result = execSync('echo test');
 
@@ -176,7 +175,7 @@ describe('Process utils', () => {
     });
 
     it('should handle empty output', () => {
-      mockExecSync.mockReturnValue('' as any);
+      mockExecSync.mockReturnValue('');
 
       const result = execSync('echo -n');
 
@@ -185,7 +184,7 @@ describe('Process utils', () => {
   });
 
   describe('execAsync', () => {
-    const mockExec = child_process.exec as jest.MockedFunction<typeof child_process.exec>;
+    const mockExec = child_process.exec as MockedFunction<typeof child_process.exec>;
 
     it('should execute command and return trimmed output', async () => {
       mockExec.mockImplementation((_cmd, _opts, callback) => {
@@ -239,7 +238,7 @@ describe('Process utils', () => {
 
   describe('getUID', () => {
     it('should return UID when getuid is available', () => {
-      process.getuid = jest.fn().mockReturnValue(1000);
+      process.getuid = vi.fn().mockReturnValue(1000);
 
       const result = getUID();
 
@@ -248,7 +247,7 @@ describe('Process utils', () => {
     });
 
     it('should return undefined when getuid is not available', () => {
-      process.getuid = undefined as any;
+      process.getuid = undefined;
 
       const result = getUID();
 
@@ -256,7 +255,7 @@ describe('Process utils', () => {
     });
 
     it('should handle root user (UID 0)', () => {
-      process.getuid = jest.fn().mockReturnValue(0);
+      process.getuid = vi.fn().mockReturnValue(0);
 
       const result = getUID();
 
@@ -266,7 +265,7 @@ describe('Process utils', () => {
 
   describe('getGID', () => {
     it('should return GID when getgid is available', () => {
-      process.getgid = jest.fn().mockReturnValue(1000);
+      process.getgid = vi.fn().mockReturnValue(1000);
 
       const result = getGID();
 
@@ -275,7 +274,7 @@ describe('Process utils', () => {
     });
 
     it('should return undefined when getgid is not available', () => {
-      process.getgid = undefined as any;
+      process.getgid = undefined;
 
       const result = getGID();
 
@@ -283,7 +282,7 @@ describe('Process utils', () => {
     });
 
     it('should handle root group (GID 0)', () => {
-      process.getgid = jest.fn().mockReturnValue(0);
+      process.getgid = vi.fn().mockReturnValue(0);
 
       const result = getGID();
 
@@ -292,7 +291,7 @@ describe('Process utils', () => {
   });
 
   describe('getUsername', () => {
-    const mockUserInfo = os.userInfo as jest.MockedFunction<typeof os.userInfo>;
+    const mockUserInfo = os.userInfo as MockedFunction<typeof os.userInfo>;
 
     it('should return username from os.userInfo', () => {
       mockUserInfo.mockReturnValue({
@@ -322,7 +321,7 @@ describe('Process utils', () => {
 
   describe('isRoot', () => {
     it('should return true when UID is 0', () => {
-      process.getuid = jest.fn().mockReturnValue(0);
+      process.getuid = vi.fn().mockReturnValue(0);
 
       const result = isRoot();
 
@@ -330,7 +329,7 @@ describe('Process utils', () => {
     });
 
     it('should return false when UID is not 0', () => {
-      process.getuid = jest.fn().mockReturnValue(1000);
+      process.getuid = vi.fn().mockReturnValue(1000);
 
       const result = isRoot();
 
@@ -338,7 +337,7 @@ describe('Process utils', () => {
     });
 
     it('should return false when getuid is not available', () => {
-      process.getuid = undefined as any;
+      process.getuid = undefined;
 
       const result = isRoot();
 

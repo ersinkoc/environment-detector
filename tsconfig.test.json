@@ -1,10 +1,9 @@
 {
   "extends": "./tsconfig.json",
   "compilerOptions": {
-    "rootDir": ".",
-    "noEmit": true,
-    "types": ["jest", "node"]
+    "types": ["node", "vitest/globals"]
   },
-  "include": ["src/**/*", "tests/**/*"],
-  "exclude": ["node_modules", "dist"]
+  "include": ["src", "tests", "vitest.config.ts", "tsup.config.ts"],
+  // Package smoke tests import the installed package; check-package.mjs runs them
+  "exclude": ["tests/package"]
 }

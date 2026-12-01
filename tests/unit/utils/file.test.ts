@@ -1,11 +1,14 @@
-// Mock fs module first
-const mockAccessSync = jest.fn();
-const mockReadFileSync = jest.fn();
-const mockStatSync = jest.fn();
-const mockAccess = jest.fn();
-const mockReadFileAsync = jest.fn();
+// Mock fs module first (vi.hoisted: the vi.mock factory below runs before module code)
+const { mockAccessSync, mockReadFileSync, mockStatSync, mockAccess, mockReadFileAsync } =
+  vi.hoisted(() => ({
+    mockAccessSync: vi.fn(),
+    mockReadFileSync: vi.fn(),
+    mockStatSync: vi.fn(),
+    mockAccess: vi.fn(),
+    mockReadFileAsync: vi.fn(),
+  }));
 
-jest.mock('fs', () => ({
+vi.mock('fs', () => ({
   accessSync: mockAccessSync,
   readFileSync: mockReadFileSync,
   statSync: mockStatSync,
@@ -29,7 +32,7 @@ import {
 
 describe('File utils', () => {
   beforeEach(() => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
   });
 
   describe('fileExists', () => {
@@ -173,7 +176,7 @@ describe('File utils', () => {
   describe('isDirectory', () => {
     it('should return true for directories', () => {
       const mockStats = {
-        isDirectory: jest.fn().mockReturnValue(true),
+        isDirectory: vi.fn().mockReturnValue(true),
       };
       mockStatSync.mockReturnValue(mockStats as any);
 
@@ -186,7 +189,7 @@ describe('File utils', () => {
 
     it('should return false for files', () => {
       const mockStats = {
-        isDirectory: jest.fn().mockReturnValue(false),
+        isDirectory: vi.fn().mockReturnValue(false),
       };
       mockStatSync.mockReturnValue(mockStats as any);
 
@@ -224,8 +227,8 @@ describe('File utils', () => {
       const mockStats = {
         size: 1024,
         mtime: new Date(),
-        isFile: jest.fn().mockReturnValue(true),
-        isDirectory: jest.fn().mockReturnValue(false),
+        isFile: vi.fn().mockReturnValue(true),
+        isDirectory: vi.fn().mockReturnValue(false),
       } as any;
       mockStatSync.mockReturnValue(mockStats);
 

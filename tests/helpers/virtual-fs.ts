@@ -5,8 +5,10 @@ import type * as fs from 'fs';
  * file contents, `DIR` for directories, or an errno code to throw (e.g. EACCES).
  * Anything not listed does not exist (ENOENT), independent of the host machine.
  *
- * Usage (jest.mock is hoisted, so the factory must require this module):
- *   jest.mock('fs', () => jest.requireActual('../../helpers/virtual-fs').virtualFsModule());
+ * Usage (vi.mock is hoisted, so the factory must import this module):
+ *   vi.mock('fs', async (importOriginal) =>
+ *     (await import('../../helpers/virtual-fs')).virtualFsModule(await importOriginal()),
+ *   );
  */
 export const DIR = 'virtual-fs:directory';
 export type VirtualEntry = string | { error: string };
@@ -32,8 +34,7 @@ export function setVirtualFs(next: VirtualTree): void {
   tree = next;
 }
 
-export function virtualFsModule(): typeof fs {
-  const actual = jest.requireActual<typeof fs>('fs');
+export function virtualFsModule(actual: typeof fs): typeof fs {
   return {
     ...actual,
     accessSync: (path: fs.PathLike): void => {

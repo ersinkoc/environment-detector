@@ -1,21 +1,22 @@
+import type { Mocked } from 'vitest';
 import { OSDetector } from '../../../src/detectors/os';
 import * as os from 'os';
 
-jest.mock('os', () => ({
-  platform: jest.fn(),
-  release: jest.fn(),
-  arch: jest.fn(),
-  hostname: jest.fn(),
-  version: jest.fn(),
+vi.mock('os', () => ({
+  platform: vi.fn(),
+  release: vi.fn(),
+  arch: vi.fn(),
+  hostname: vi.fn(),
+  version: vi.fn(),
 }));
 
 describe('OSDetector', () => {
   let detector: OSDetector;
-  const mockOs = os as jest.Mocked<typeof os>;
+  const mockOs = os as Mocked<typeof os>;
 
   beforeEach(() => {
     detector = new OSDetector({ cache: false });
-    jest.clearAllMocks();
+    vi.clearAllMocks();
   });
 
   describe('Windows detection', () => {
@@ -86,7 +87,7 @@ describe('OSDetector', () => {
 
   describe('Unknown platform', () => {
     beforeEach(() => {
-      mockOs.platform.mockReturnValue('freebsd' as any);
+      mockOs.platform.mockReturnValue('freebsd');
       mockOs.release.mockReturnValue('13.1-RELEASE');
       mockOs.arch.mockReturnValue('x64');
       mockOs.version.mockReturnValue(undefined as any);

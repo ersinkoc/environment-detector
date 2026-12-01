@@ -1,9 +1,10 @@
+import type { Mock, Mocked } from 'vitest';
 import { BaseDetector, DetectorRegistry } from '../../../src/core/detector';
 import { Cache } from '../../../src/core/cache';
 import type { DetectorOptions } from '../../../src/types';
 
 // Mock the Cache module
-jest.mock('../../../src/core/cache');
+vi.mock('../../../src/core/cache');
 
 // Create a concrete implementation for testing
 class TestDetector extends BaseDetector<string> {
@@ -31,22 +32,22 @@ class AsyncTestDetector extends BaseDetector<string> {
 }
 
 describe('BaseDetector', () => {
-  let mockCache: jest.Mocked<Cache>;
+  let mockCache: Mocked<Cache>;
 
   beforeEach(() => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
     mockCache = {
-      get: jest.fn(),
-      set: jest.fn(),
-      delete: jest.fn(),
-      clear: jest.fn(),
-      has: jest.fn(),
-      isEnabled: jest.fn().mockReturnValue(true),
-      enable: jest.fn(),
-      disable: jest.fn(),
+      get: vi.fn(),
+      set: vi.fn(),
+      delete: vi.fn(),
+      clear: vi.fn(),
+      has: vi.fn(),
+      isEnabled: vi.fn().mockReturnValue(true),
+      enable: vi.fn(),
+      disable: vi.fn(),
     } as any;
 
-    (Cache.getInstance as jest.Mock).mockReturnValue(mockCache);
+    (Cache.getInstance as Mock).mockReturnValue(mockCache);
   });
 
   describe('constructor', () => {

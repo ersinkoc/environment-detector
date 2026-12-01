@@ -1,21 +1,22 @@
+import type { Mocked } from 'vitest';
 import { ContainerDetector } from '../../../src/detectors/container';
 import * as os from 'os';
 import * as fileUtils from '../../../src/utils/file';
 import * as processUtils from '../../../src/utils/process';
 
-jest.mock('os');
-jest.mock('../../../src/utils/file');
-jest.mock('../../../src/utils/process');
+vi.mock('os');
+vi.mock('../../../src/utils/file');
+vi.mock('../../../src/utils/process');
 
 describe('ContainerDetector', () => {
   let detector: ContainerDetector;
-  const mockOs = os as jest.Mocked<typeof os>;
-  const mockFileUtils = fileUtils as jest.Mocked<typeof fileUtils>;
-  const mockProcessUtils = processUtils as jest.Mocked<typeof processUtils>;
+  const mockOs = os as Mocked<typeof os>;
+  const mockFileUtils = fileUtils as Mocked<typeof fileUtils>;
+  const mockProcessUtils = processUtils as Mocked<typeof processUtils>;
 
   beforeEach(() => {
     detector = new ContainerDetector({ cache: false });
-    jest.clearAllMocks();
+    vi.clearAllMocks();
 
     // Default mocks
     mockOs.platform.mockReturnValue('linux');

@@ -1,3 +1,4 @@
+import type { Mock, MockedClass } from 'vitest';
 import env, { EnvironmentDetector, BaseDetector, Cache, VERSION } from '../../src/index';
 import { OSDetector } from '../../src/detectors/os';
 import { ContainerDetector } from '../../src/detectors/container';
@@ -9,121 +10,123 @@ import { PluginManagerImpl } from '../../src/plugins/manager';
 import type { Plugin } from '../../src/types/plugin';
 
 // Mock all detector modules
-jest.mock('../../src/detectors/os');
-jest.mock('../../src/detectors/container');
-jest.mock('../../src/detectors/ci');
-jest.mock('../../src/detectors/cloud');
-jest.mock('../../src/detectors/node');
-jest.mock('../../src/detectors/privileges');
-jest.mock('../../src/plugins/manager');
-jest.mock('../../src/core/cache');
-jest.mock('../../src/version', () => ({ VERSION: '1.0.0' }));
+vi.mock('../../src/detectors/os');
+vi.mock('../../src/detectors/container');
+vi.mock('../../src/detectors/ci');
+vi.mock('../../src/detectors/cloud');
+vi.mock('../../src/detectors/node');
+vi.mock('../../src/detectors/privileges');
+vi.mock('../../src/plugins/manager');
+vi.mock('../../src/core/cache');
+vi.mock('../../src/version', () => ({ VERSION: '1.0.0' }));
 
 describe('EnvironmentDetector', () => {
   let detector: EnvironmentDetector;
 
   // Mock detector instances
   const mockOSDetector = {
-    detect: jest.fn().mockReturnValue({
+    detect: vi.fn().mockReturnValue({
       platform: 'linux',
       type: 'linux',
       isWindows: false,
       isMacOS: false,
       isLinux: true,
     }),
-    reset: jest.fn(),
+    reset: vi.fn(),
   };
 
   const mockContainerDetector = {
-    detect: jest.fn().mockReturnValue({
+    detect: vi.fn().mockReturnValue({
       isContainer: false,
       isDocker: false,
       isKubernetes: false,
       isWSL: false,
     }),
-    reset: jest.fn(),
+    reset: vi.fn(),
   };
 
   const mockCIDetector = {
-    detect: jest.fn().mockReturnValue({
+    detect: vi.fn().mockReturnValue({
       isCI: false,
     }),
-    reset: jest.fn(),
+    reset: vi.fn(),
   };
 
   const mockCloudDetector = {
-    detect: jest.fn().mockReturnValue({
+    detect: vi.fn().mockReturnValue({
       isCloud: false,
       isServerless: false,
     }),
-    reset: jest.fn(),
+    reset: vi.fn(),
   };
 
   const mockNodeDetector = {
-    detect: jest.fn().mockReturnValue({
+    detect: vi.fn().mockReturnValue({
       version: '18.0.0',
       major: 18,
       minor: 0,
       patch: 0,
     }),
-    reset: jest.fn(),
+    reset: vi.fn(),
   };
 
   const mockModeDetector = {
-    detect: jest.fn().mockReturnValue('development'),
-    reset: jest.fn(),
+    detect: vi.fn().mockReturnValue('development'),
+    reset: vi.fn(),
   };
 
   const mockPrivilegeDetector = {
-    detect: jest.fn().mockReturnValue({
+    detect: vi.fn().mockReturnValue({
       isElevated: false,
       isRoot: false,
       isAdmin: false,
     }),
-    reset: jest.fn(),
+    reset: vi.fn(),
   };
 
   const mockPluginManager = {
-    use: jest.fn(),
-    remove: jest.fn(),
-    getInstance: jest.fn(),
+    use: vi.fn(),
+    remove: vi.fn(),
+    getInstance: vi.fn(),
   };
 
   const mockCache = {
-    clear: jest.fn(),
-    enable: jest.fn(),
-    disable: jest.fn(),
-    isEnabled: jest.fn().mockReturnValue(true),
-    getInstance: jest.fn(),
+    clear: vi.fn(),
+    enable: vi.fn(),
+    disable: vi.fn(),
+    isEnabled: vi.fn().mockReturnValue(true),
+    getInstance: vi.fn(),
   };
 
   beforeEach(() => {
-    jest.clearAllMocks();
+    vi.clearAllMocks();
 
     // Setup constructor mocks
-    (OSDetector as jest.MockedClass<typeof OSDetector>).mockImplementation(
-      () => mockOSDetector as any,
+    (OSDetector as MockedClass<typeof OSDetector>).mockImplementation(function () {
+      return mockOSDetector as any;
+    });
+    (ContainerDetector as MockedClass<typeof ContainerDetector>).mockImplementation(function () {
+      return mockContainerDetector as any;
+    });
+    (CIDetector as MockedClass<typeof CIDetector>).mockImplementation(function () {
+      return mockCIDetector as any;
+    });
+    (CloudDetector as MockedClass<typeof CloudDetector>).mockImplementation(function () {
+      return mockCloudDetector as any;
+    });
+    (NodeDetector as MockedClass<typeof NodeDetector>).mockImplementation(function () {
+      return mockNodeDetector as any;
+    });
+    (EnvironmentModeDetector as MockedClass<typeof EnvironmentModeDetector>).mockImplementation(
+      function () {
+        return mockModeDetector as any;
+      },
     );
-    (ContainerDetector as jest.MockedClass<typeof ContainerDetector>).mockImplementation(
-      () => mockContainerDetector as any,
-    );
-    (CIDetector as jest.MockedClass<typeof CIDetector>).mockImplementation(
-      () => mockCIDetector as any,
-    );
-    (CloudDetector as jest.MockedClass<typeof CloudDetector>).mockImplementation(
-      () => mockCloudDetector as any,
-    );
-    (NodeDetector as jest.MockedClass<typeof NodeDetector>).mockImplementation(
-      () => mockNodeDetector as any,
-    );
-    (
-      EnvironmentModeDetector as jest.MockedClass<typeof EnvironmentModeDetector>
-    ).mockImplementation(() => mockModeDetector as any);
-    (PrivilegeDetector as jest.MockedClass<typeof PrivilegeDetector>).mockImplementation(
-      () => mockPrivilegeDetector as any,
-    );
-    (PluginManagerImpl.getInstance as jest.Mock).mockReturnValue(mockPluginManager);
-    (Cache.getInstance as jest.Mock).mockReturnValue(mockCache);
+    (PrivilegeDetector as MockedClass<typeof PrivilegeDetector>).mockImplementation(function () {
+      return mockPrivilegeDetector as any;
+    });
+    (PluginManagerImpl.getInstance as Mock).mockReturnValue(mockPluginManager);
+    (Cache.getInstance as Mock).mockReturnValue(mockCache);
 
     detector = new EnvironmentDetector();
   });

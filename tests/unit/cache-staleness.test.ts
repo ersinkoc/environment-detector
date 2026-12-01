@@ -6,11 +6,11 @@ describe('shared detection cache', () => {
 
   beforeEach(() => {
     env.clearCache();
-    jest.useFakeTimers({ now: 1_000_000 });
+    vi.useFakeTimers({ now: 1_000_000 });
   });
 
   afterEach(() => {
-    jest.useRealTimers();
+    vi.useRealTimers();
     env.clearCache();
   });
 
@@ -19,7 +19,7 @@ describe('shared detection cache', () => {
     expect(env.isCI).toBe(false);
 
     setEnv({ CI: 'true' });
-    jest.advanceTimersByTime(1_000);
+    vi.advanceTimersByTime(1_000);
 
     // ...an instance configured with a 500 ms timeout must not be served that 1 s old entry.
     const shortLived = new EnvironmentDetector({ cacheTimeout: 500 });
@@ -29,7 +29,7 @@ describe('shared detection cache', () => {
   it('still serves fresh entries from the shared cache', () => {
     expect(env.isCI).toBe(false);
     setEnv({ CI: 'true' });
-    jest.advanceTimersByTime(100);
+    vi.advanceTimersByTime(100);
     expect(new EnvironmentDetector({ cacheTimeout: 500 }).isCI).toBe(false);
   });
 

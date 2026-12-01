@@ -152,7 +152,7 @@ describe('PluginContextImpl', () => {
 
   describe('event handling', () => {
     it('should register and emit events', () => {
-      const handler = jest.fn();
+      const handler = vi.fn();
 
       context.on('test-event', handler);
       context.emit('test-event', { data: 'test' });
@@ -161,8 +161,8 @@ describe('PluginContextImpl', () => {
     });
 
     it('should handle multiple handlers for same event', () => {
-      const handler1 = jest.fn();
-      const handler2 = jest.fn();
+      const handler1 = vi.fn();
+      const handler2 = vi.fn();
 
       context.on('test-event', handler1);
       context.on('test-event', handler2);
@@ -173,7 +173,7 @@ describe('PluginContextImpl', () => {
     });
 
     it('should remove event handlers', () => {
-      const handler = jest.fn();
+      const handler = vi.fn();
 
       context.on('test-event', handler);
       context.off('test-event', handler);
@@ -187,11 +187,11 @@ describe('PluginContextImpl', () => {
     });
 
     it('should handle sync handler errors gracefully', () => {
-      const errorHandler = jest.fn(() => {
+      const errorHandler = vi.fn(() => {
         throw new Error('Handler error');
       });
-      const normalHandler = jest.fn();
-      const consoleError = jest.spyOn(console, 'error').mockImplementation();
+      const normalHandler = vi.fn();
+      const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
 
       context.on('test-event', errorHandler);
       context.on('test-event', normalHandler);
@@ -208,11 +208,11 @@ describe('PluginContextImpl', () => {
     });
 
     it('should handle async handler errors gracefully', async () => {
-      const errorHandler = jest.fn(async () => {
+      const errorHandler = vi.fn(async () => {
         throw new Error('Async handler error');
       });
-      const normalHandler = jest.fn();
-      const consoleError = jest.spyOn(console, 'error').mockImplementation();
+      const normalHandler = vi.fn();
+      const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
 
       context.on('test-event', errorHandler);
       context.on('test-event', normalHandler);
@@ -232,13 +232,13 @@ describe('PluginContextImpl', () => {
     });
 
     it('should handle removing non-existent handler', () => {
-      const handler = jest.fn();
+      const handler = vi.fn();
 
       expect(() => context.off('test-event', handler)).not.toThrow();
     });
 
     it('should handle removing handler from empty handler list', () => {
-      const handler = jest.fn();
+      const handler = vi.fn();
       context.on('test-event', handler);
       context.off('test-event', handler);
 
@@ -247,8 +247,8 @@ describe('PluginContextImpl', () => {
     });
 
     it('should only remove specific handler instance', () => {
-      const handler1 = jest.fn();
-      const handler2 = jest.fn();
+      const handler1 = vi.fn();
+      const handler2 = vi.fn();
 
       context.on('test-event', handler1);
       context.on('test-event', handler2);

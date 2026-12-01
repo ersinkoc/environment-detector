@@ -1,19 +1,20 @@
+import type { Mocked } from 'vitest';
 import { NodeDetector, EnvironmentModeDetector } from '../../../src/detectors/node';
 import * as os from 'os';
 import * as processUtils from '../../../src/utils/process';
 import { Cache } from '../../../src/core/cache';
 
-jest.mock('os');
-jest.mock('../../../src/utils/process');
+vi.mock('os');
+vi.mock('../../../src/utils/process');
 
 describe('NodeDetector', () => {
   let detector: NodeDetector;
-  const mockOs = os as jest.Mocked<typeof os>;
-  const mockProcessUtils = processUtils as jest.Mocked<typeof processUtils>;
+  const mockOs = os as Mocked<typeof os>;
+  const mockProcessUtils = processUtils as Mocked<typeof processUtils>;
 
   beforeEach(() => {
     detector = new NodeDetector({ cache: false });
-    jest.clearAllMocks();
+    vi.clearAllMocks();
   });
 
   describe('performDetection', () => {
@@ -75,11 +76,11 @@ describe('NodeDetector', () => {
 
 describe('EnvironmentModeDetector', () => {
   let detector: EnvironmentModeDetector;
-  const mockProcessUtils = processUtils as jest.Mocked<typeof processUtils>;
+  const mockProcessUtils = processUtils as Mocked<typeof processUtils>;
 
   beforeEach(() => {
     detector = new EnvironmentModeDetector({ cache: false });
-    jest.clearAllMocks();
+    vi.clearAllMocks();
     // Clear the cache to ensure test isolation
     Cache.getInstance().clear();
   });

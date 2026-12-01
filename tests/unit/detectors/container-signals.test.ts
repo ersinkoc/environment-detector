@@ -1,9 +1,10 @@
+import type { MockedFunction } from 'vitest';
 import * as os from 'os';
 import { ContainerDetector } from '../../../src/detectors/container';
 import type { ContainerInfo } from '../../../src/types';
 import { useIsolatedEnv } from '../../helpers/env';
 import { DIR, useVirtualFs } from '../../helpers/virtual-fs';
-import type * as VirtualFs from '../../helpers/virtual-fs';
+import type * as fs from 'fs';
 import {
   DOCKER_CGROUP1,
   DOCKER_CGROUP2_CONTAINER,
@@ -13,12 +14,12 @@ import {
   PROC_VERSION,
 } from '../../fixtures/signals';
 
-jest.mock('fs', () =>
-  jest.requireActual<typeof VirtualFs>('../../helpers/virtual-fs').virtualFsModule(),
+vi.mock('fs', async (importOriginal) =>
+  (await import('../../helpers/virtual-fs')).virtualFsModule(await importOriginal<typeof fs>()),
 );
-jest.mock('os', () => ({
-  ...jest.requireActual<typeof os>('os'),
-  platform: jest.fn(() => 'linux'),
+vi.mock('os', async (importOriginal) => ({
+  ...(await importOriginal<typeof os>()),
+  platform: vi.fn(() => 'linux'),
 }));
 
 describe('ContainerDetector on real /proc signals', () => {
@@ -27,7 +28,7 @@ describe('ContainerDetector on real /proc signals', () => {
   const detect = (): ContainerInfo =>
     new ContainerDetector({ cache: false }).detect() as ContainerInfo;
 
-  const platform = os.platform as jest.MockedFunction<typeof os.platform>;
+  const platform = os.platform as MockedFunction<typeof os.platform>;
 
   beforeEach(() => {
     platform.mockReturnValue('linux');

@@ -68,12 +68,12 @@ describe('Bug Fix Regression Tests', () => {
       const badPlugin = new TestPlugin('bad-plugin');
 
       // Make one plugin throw during uninstall
-      badPlugin.uninstall = jest.fn().mockRejectedValue(new Error('Uninstall failed'));
+      badPlugin.uninstall = vi.fn().mockRejectedValue(new Error('Uninstall failed'));
 
       await manager.use(goodPlugin);
       await manager.use(badPlugin);
 
-      const consoleErrorSpy = jest.spyOn(console, 'error').mockImplementation();
+      const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
 
       // Should not throw and should continue with other plugins
       await manager.clear();
@@ -358,8 +358,8 @@ describe('Bug Fix Regression Tests', () => {
     });
 
     it('should await async plugin uninstallation', async () => {
-      let uninstalled = false;
-      let uninstallStarted = false;
+      let uninstalled: boolean;
+      let uninstallStarted: boolean;
 
       const asyncPlugin = {
         name: 'async-uninstall-plugin',
