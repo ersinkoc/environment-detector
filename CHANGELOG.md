@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-02
+
 ### Added
 
 - Podman detection: `container.isPodman`, `env.isPodman`, `containerType: 'podman'` and `--check podman`, from `/run/.containerenv`, `libpod-<id>` cgroups and `container=podman`.
