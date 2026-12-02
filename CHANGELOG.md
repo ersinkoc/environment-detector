@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-02
+
 ### Changed
 
 - The package is now `"type": "module"`. ESM files are `dist/*.js` (types `dist/*.d.ts`) and CommonJS files `dist/*.cjs` (types `dist/*.d.cts`); in 1.1.0 they were `dist/*.mjs`/`*.d.mts` and `dist/*.js`/`*.d.ts`. `import` and `require()` of `@oxog/environment-detector` and `@oxog/environment-detector/plugins` resolve through `exports` as before, with the same exports; `require()` still returns the default detector.
