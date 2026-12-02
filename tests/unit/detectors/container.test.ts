@@ -54,7 +54,7 @@ describe('ContainerDetector', () => {
       expect(result.containerType).toBe('docker');
     });
 
-    it('should detect Docker via containerd in cgroup', () => {
+    it('should detect a containerd container in cgroup (not as Docker)', () => {
       mockFileUtils.readFile.mockImplementation((path) => {
         if (path === '/proc/self/cgroup') {
           return '1:name=systemd:/containerd/abc123';
@@ -64,9 +64,9 @@ describe('ContainerDetector', () => {
 
       const result = detector.detect() as any;
 
-      expect(result.isDocker).toBe(true);
+      expect(result.isDocker).toBe(false);
       expect(result.isContainer).toBe(true);
-      expect(result.containerType).toBe('docker');
+      expect(result.containerType).toBe('unknown');
     });
   });
 

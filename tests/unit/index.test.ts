@@ -242,6 +242,11 @@ describe('EnvironmentDetector', () => {
       expect(detector.isDocker).toBe(true);
     });
 
+    it('should provide isPodman getter', () => {
+      mockContainerDetector.detect.mockReturnValue({ isPodman: true });
+      expect(detector.isPodman).toBe(true);
+    });
+
     it('should provide isKubernetes getter', () => {
       mockContainerDetector.detect.mockReturnValue({ isKubernetes: true });
       expect(detector.isKubernetes).toBe(true);

@@ -48,3 +48,39 @@ export const PROC_VERSION = {
   linux:
     'Linux version 6.8.0-45-generic (buildd@lcy02-amd64-115) (x86_64-linux-gnu-gcc-13 (Ubuntu 13.2.0-23ubuntu4) 13.2.0) #45-Ubuntu SMP PREEMPT_DYNAMIC\n',
 };
+
+const CONTAINER_ID = '9d3fa1c0e5b2a4f6c8d7e9b1a3c5e7f9d1b3a5c7e9f1a3b5c7d9e1f3a5b7c9d1';
+
+/** Host processes in systemd units whose names merely contain "docker"/"containerd" (not containers). */
+export const HOST_UNIT_CGROUPS = [
+  '0::/system.slice/docker-cleanup.service\n',
+  '0::/system.slice/containerd.service\n',
+  '0::/system.slice/docker.service\n',
+  '0::/user.slice/user-1000.slice/user@1000.service/app.slice/app-docker\\x2ddesktop.scope\n',
+  `0::/machine.slice/libpod-conmon-${CONTAINER_ID}.scope\n`,
+  '12:memory:/system.slice/docker.socket\n11:cpu:/user.slice\n',
+];
+
+/** Podman: /run/.containerenv (always written by Podman) and its cgroup layouts. */
+export const PODMAN = {
+  containerenv: `engine="podman-4.9.3"\nname="web"\nid="${CONTAINER_ID}"\nimage="docker.io/library/node:22"\nimageid="1a2b"\nrootless=1\ngraphRootMounted=1\n`,
+  cgroup2HostNs: `0::/machine.slice/libpod-${CONTAINER_ID}.scope/container\n`,
+  cgroup2Rootless: `0::/user.slice/user-1000.slice/user@1000.service/user.slice/libpod-${CONTAINER_ID}.scope/container\n`,
+  cgroup1: `12:memory:/libpod_parent/libpod-${CONTAINER_ID}\n11:cpu,cpuacct:/libpod_parent/libpod-${CONTAINER_ID}\n`,
+};
+
+/** Kubernetes pod containers on different runtimes and cgroup drivers. */
+export const KUBERNETES = {
+  containerdSystemd: `0::/kubepods.slice/kubepods-burstable.slice/kubepods-burstable-pod0f1e2d3c_1111_2222_3333_444455556666.slice/cri-containerd-${CONTAINER_ID}.scope\n`,
+  crioSystemd: `0::/kubepods.slice/kubepods-besteffort.slice/kubepods-besteffort-pod0f1e2d3c_1111_2222_3333_444455556666.slice/crio-${CONTAINER_ID}.scope\n`,
+  dockerSystemd: `0::/kubepods.slice/kubepods-pod0f1e2d3c_1111_2222_3333_444455556666.slice/docker-${CONTAINER_ID}.scope\n`,
+  cgroupfsV1: `12:memory:/kubepods/besteffort/pod0f1e2d3c-1111-2222-3333-444455556666/${CONTAINER_ID}\n11:cpu,cpuacct:/kubepods/besteffort/pod0f1e2d3c-1111-2222-3333-444455556666/${CONTAINER_ID}\n`,
+};
+
+/** Root filesystem lines of /proc/self/mountinfo with a private cgroup namespace ("0::/"). */
+export const ROOT_MOUNTS = {
+  containersStorage:
+    '1406 1325 0:105 / / rw,relatime - overlay overlay rw,lowerdir=/var/lib/containers/storage/overlay/l/ABC,upperdir=/var/lib/containers/storage/overlay/7f3e/diff,workdir=/var/lib/containers/storage/overlay/7f3e/work\n',
+  containerdSnapshotter:
+    '1120 1050 0:92 / / rw,relatime - overlay overlay rw,lowerdir=/var/lib/containerd/io.containerd.snapshotter.v1.overlayfs/snapshots/12/fs,upperdir=/var/lib/containerd/io.containerd.snapshotter.v1.overlayfs/snapshots/13/fs,workdir=/var/lib/containerd/io.containerd.snapshotter.v1.overlayfs/snapshots/13/work\n',
+};

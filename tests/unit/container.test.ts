@@ -62,7 +62,10 @@ describe('ContainerDetector', () => {
       });
 
       const result = detector.detect() as any;
-      expect(result.isDocker).toBe(true);
+      // A containerd container is a container, but not a Docker one.
+      expect(result.isDocker).toBe(false);
+      expect(result.isContainer).toBe(true);
+      expect(result.containerType).toBe('unknown');
     });
 
     it('should detect Docker via mountinfo', () => {

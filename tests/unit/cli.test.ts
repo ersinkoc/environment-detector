@@ -159,6 +159,7 @@ describe('CLI', () => {
       'linux',
       'wsl',
       'docker',
+      'podman',
       'kubernetes',
       'container',
       'cloud',

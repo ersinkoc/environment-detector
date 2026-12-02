@@ -112,8 +112,8 @@ describe('Constants', () => {
       expect(Object.isFrozen(CONTAINER_FILES)).toBe(true);
     });
 
-    it('should have exactly 4 properties', () => {
-      expect(Object.keys(CONTAINER_FILES)).toHaveLength(4);
+    it('should have exactly 5 properties', () => {
+      expect(Object.keys(CONTAINER_FILES)).toHaveLength(5);
     });
 
     it('should have all values as absolute paths', () => {

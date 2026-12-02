@@ -2,6 +2,16 @@
 
 ## [Unreleased]
 
+### Added
+
+- Podman detection: `container.isPodman`, `env.isPodman`, `containerType: 'podman'` and `--check podman`, from `/run/.containerenv`, `libpod-<id>` cgroups and `container=podman`.
+- Containers of other runtimes (plain containerd, CRI-O, Buildah) and Kubernetes pods recognised only from their `kubepods` cgroup now set `isContainer` (`containerType: 'unknown'` or `'kubernetes'`).
+
+### Fixed
+
+- Docker was detected by the substrings "docker" and "containerd" anywhere in `/proc/self/cgroup`, so a host process in a systemd unit such as `docker-cleanup.service` or `containerd.service` was reported as a Docker container. Container runtimes are now recognised by cgroup path structure (`/docker/<id>`, `docker-<id>.scope`, `libpod-<id>`, `cri-containerd-<id>.scope`, `crio-<id>.scope`, `kubepods/...`).
+- Kubernetes pods on containerd (`cri-containerd-<id>.scope`) were reported as Docker (`isDocker: true`, `containerType: 'docker'`). They are now Kubernetes containers with `isDocker: false`; pods on the Docker runtime are still Docker.
+
 ## [1.2.1] - 2026-12-02
 
 ### Fixed

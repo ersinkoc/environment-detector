@@ -11,7 +11,11 @@ import {
   DOCKER_CGROUP2_HOST_NS,
   DOCKER_HOST,
   DOCKER_OVERLAY2_ROOT_MOUNT,
+  HOST_UNIT_CGROUPS,
+  KUBERNETES,
+  PODMAN,
   PROC_VERSION,
+  ROOT_MOUNTS,
 } from '../../fixtures/signals';
 
 vi.mock('fs', async (importOriginal) =>
@@ -79,6 +83,7 @@ describe('ContainerDetector on real /proc signals', () => {
       expect(detect()).toEqual({
         isContainer: false,
         isDocker: false,
+        isPodman: false,
         isWSL: false,
         isKubernetes: false,
         containerType: undefined,
@@ -171,6 +176,87 @@ describe('ContainerDetector on real /proc signals', () => {
       });
       expect(detect().isKubernetes).toBe(true);
     });
+  });
+
+  describe('cgroup path structure', () => {
+    it.each(HOST_UNIT_CGROUPS)('does not report a host process in %j as a container', (cgroup) => {
+      setFs({ '/proc/self/cgroup': cgroup, '/proc/1/cgroup': '0::/init.scope\n' });
+      expect(detect()).toMatchObject({ isContainer: false, isDocker: false, isPodman: false });
+    });
+  });
+
+  describe('Podman', () => {
+    it('detects /run/.containerenv written by Podman (private cgroup namespace)', () => {
+      setFs({ '/run/.containerenv': PODMAN.containerenv, '/proc/self/cgroup': '0::/\n' });
+      expect(detect()).toMatchObject({
+        isContainer: true,
+        isDocker: false,
+        isPodman: true,
+        containerType: 'podman',
+      });
+    });
+
+    it.each([PODMAN.cgroup2HostNs, PODMAN.cgroup2Rootless, PODMAN.cgroup1])(
+      'detects the libpod cgroup %j',
+      (cgroup) => {
+        setFs({ '/proc/self/cgroup': cgroup });
+        expect(detect()).toMatchObject({ isPodman: true, containerType: 'podman' });
+      },
+    );
+
+    it('detects container=podman', () => {
+      setEnv({ container: 'podman' });
+      expect(detect()).toMatchObject({ isPodman: true, containerType: 'podman' });
+    });
+
+    it('reports an empty /run/.containerenv (CRI-O, Buildah) as an unknown container', () => {
+      setFs({ '/run/.containerenv': '' });
+      expect(detect()).toMatchObject({
+        isContainer: true,
+        isPodman: false,
+        containerType: 'unknown',
+      });
+    });
+  });
+
+  describe('Kubernetes runtimes', () => {
+    it.each([
+      ['containerd (systemd driver)', KUBERNETES.containerdSystemd],
+      ['CRI-O (systemd driver)', KUBERNETES.crioSystemd],
+      ['cgroupfs driver (cgroup v1)', KUBERNETES.cgroupfsV1],
+    ])('reports a %s pod as a Kubernetes container, not Docker', (_name, cgroup) => {
+      setFs({ '/proc/self/cgroup': cgroup });
+      expect(detect()).toMatchObject({
+        isContainer: true,
+        isDocker: false,
+        isKubernetes: true,
+        containerType: 'kubernetes',
+      });
+    });
+
+    it('still reports a pod on the Docker runtime as Docker', () => {
+      setFs({ '/proc/self/cgroup': KUBERNETES.dockerSystemd });
+      setEnv({ KUBERNETES_SERVICE_HOST: '10.96.0.1' });
+      expect(detect()).toMatchObject({
+        isDocker: true,
+        isKubernetes: true,
+        containerType: 'docker',
+      });
+    });
+  });
+
+  describe('root filesystem (private cgroup namespace)', () => {
+    it.each([ROOT_MOUNTS.containersStorage, ROOT_MOUNTS.containerdSnapshotter])(
+      'reports a containers/storage or containerd root as an unknown container',
+      (mountinfo) => {
+        setFs({ '/proc/self/cgroup': '0::/\n', '/proc/self/mountinfo': mountinfo });
+        expect(detect()).toMatchObject({
+          isContainer: true,
+          isDocker: false,
+          containerType: 'unknown',
+        });
+      },
+    );
   });
 
   describe('unreadable or missing files', () => {

@@ -65,9 +65,11 @@ const info: EnvironmentInfo = detector.getEnvironmentInfo();
 - **Linux** (`isLinux`) - Detects Linux distributions
 
 ### Container Environments
-- **Docker** (`isDocker`) - Detects Docker containers via `/.dockerenv`, cgroups (v1 and v2), and the container's own root/bind mounts (a Docker *host* is not reported as a container)
+- **Docker** (`isDocker`) - Detects Docker containers via `/.dockerenv`, cgroups (v1 `/docker/<id>`, v2 `docker-<id>.scope`), and the container's own root/bind mounts (a Docker *host*, or a host process in a unit such as `docker-cleanup.service`, is not reported as a container)
+- **Podman** (`isPodman`, `containerType: 'podman'`) - Detects Podman containers via `/run/.containerenv`, `libpod-<id>` cgroups and `container=podman`
 - **WSL** (`isWSL`) - Detects Windows Subsystem for Linux (v1 and v2) via `WSL_DISTRO_NAME`, `/proc/version` and WSL interop (containers running on Docker Desktop's WSL 2 kernel are reported as Docker, not WSL)
-- **Kubernetes** (`isKubernetes`) - Detects Kubernetes pods via service accounts and env vars
+- **Kubernetes** (`isKubernetes`) - Detects Kubernetes pods via service accounts, env vars and `kubepods` cgroups. Pods on containerd or CRI-O are containers with `containerType: 'kubernetes'`; `isDocker` is only set for the Docker runtime
+- Other runtimes (plain containerd, CRI-O, Buildah) set `isContainer` with `containerType: 'unknown'`
 
 ### CI/CD Platforms
 - **GitHub Actions** - `GITHUB_ACTIONS`
@@ -111,6 +113,7 @@ env.isMacOS        // macOS
 env.isLinux        // Linux
 env.isWSL          // Windows Subsystem for Linux
 env.isDocker       // Docker container
+env.isPodman       // Podman container
 env.isKubernetes   // Kubernetes pod
 env.isContainer    // Any container environment
 env.isCI           // CI/CD environment
@@ -159,6 +162,7 @@ interface EnvironmentInfo {
   container: {
     isContainer: boolean;
     isDocker: boolean;
+    isPodman?: boolean; // always set by the detector
     isWSL: boolean;
     isKubernetes: boolean;
     containerType?: string;
@@ -256,7 +260,7 @@ environment-detector --help
 ### Available Check Values
 
 - `windows`, `macos`, `linux` - Operating systems
-- `wsl`, `docker`, `kubernetes`, `container` - Container environments  
+- `wsl`, `docker`, `podman`, `kubernetes`, `container` - Container environments
 - `ci`, `cloud`, `serverless` - Platform types
 - `elevated`, `root`, `admin` - Privilege levels
 

@@ -22,9 +22,14 @@ export interface OSInfo {
 export interface ContainerInfo {
   isContainer: boolean;
   isDocker: boolean;
+  /**
+   * Podman container (`/run/.containerenv` from Podman, `libpod-<id>` cgroup, `container=podman`).
+   * Always set by the built-in detector; optional so objects built against 1.2.x still type-check.
+   */
+  isPodman?: boolean;
   isWSL: boolean;
   isKubernetes: boolean;
-  containerType?: 'docker' | 'wsl' | 'kubernetes' | 'unknown';
+  containerType?: 'docker' | 'podman' | 'wsl' | 'kubernetes' | 'unknown';
   wslVersion?: number;
   wslDistro?: string;
 }

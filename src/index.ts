@@ -106,6 +106,11 @@ class EnvironmentDetector {
     return this.run(this.containerDetector).isDocker;
   }
 
+  public get isPodman(): boolean {
+    this.assertSyncMode('isPodman getter');
+    return this.run(this.containerDetector).isPodman === true;
+  }
+
   public get isKubernetes(): boolean {
     this.assertSyncMode('isKubernetes getter');
     return this.run(this.containerDetector).isKubernetes;

@@ -54,7 +54,7 @@ Examples:
   environment-detector --benchmark
 
 Check environment values:
-  windows, macos, linux, wsl, docker, kubernetes, container,
+  windows, macos, linux, wsl, docker, podman, kubernetes, container,
   ci, cloud, serverless, elevated, root, admin
 
 Exit codes:
@@ -79,6 +79,7 @@ const CHECKS: Record<string, { description: string; read: (env: EnvironmentDetec
     linux: { description: 'Linux operating system', read: (env) => env.isLinux },
     wsl: { description: 'Windows Subsystem for Linux', read: (env) => env.isWSL },
     docker: { description: 'Docker container', read: (env) => env.isDocker },
+    podman: { description: 'Podman container', read: (env) => env.isPodman },
     kubernetes: { description: 'Kubernetes pod', read: (env) => env.isKubernetes },
     container: { description: 'Any container environment', read: (env) => env.isContainer },
     ci: { description: 'CI/CD environment', read: (env) => env.isCI },

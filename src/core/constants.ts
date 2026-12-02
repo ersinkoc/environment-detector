@@ -36,6 +36,8 @@ export const CLOUD_ENV_VARS = Object.freeze({
 export const CONTAINER_FILES = Object.freeze({
   DOCKER_ENV: '/.dockerenv',
   DOCKER_INIT: '/.dockerinit',
+  /** Created by Podman, CRI-O and Buildah in every container. */
+  CONTAINER_ENV: '/run/.containerenv',
   WSL_INTEROP: '/run/WSL',
   KUBERNETES_SERVICE: '/var/run/secrets/kubernetes.io',
 } as const);
