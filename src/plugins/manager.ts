@@ -1,3 +1,4 @@
+import type { Detector } from '@/types';
 import type { Plugin, PluginManager } from '@/types/plugin';
 import { PluginContextImpl } from './base';
 
@@ -20,11 +21,18 @@ export class PluginManagerImpl implements PluginManager {
       throw new Error(`Plugin '${plugin.name}' is already installed`);
     }
 
+    // Detectors that this plugin's detectors may replace, so a failed install can be rolled back.
+    const detectors: Detector[] = Array.isArray(plugin.detectors) ? plugin.detectors : [];
+    const replaced = new Map(
+      detectors.map((detector) => [detector.name, this.context.getDetector(detector.name)]),
+    );
+
     try {
       await plugin.install?.(this.context);
       this.plugins.set(plugin.name, plugin);
       this.context.emit('plugin:installed', { plugin });
     } catch (error) {
+      this.rollbackDetectors(detectors, replaced);
       this.context.emit('plugin:error', { plugin, error });
       throw new Error(`Failed to install plugin '${plugin.name}': ${String(error)}`, {
         cause: error,
@@ -39,9 +47,12 @@ export class PluginManagerImpl implements PluginManager {
     }
 
     try {
-      // Unregister all detectors from this plugin
+      // Unregister this plugin's detectors, but not a detector of the same name that
+      // another plugin registered since (it replaced this plugin's one).
       for (const detector of plugin.detectors) {
-        this.context.unregisterDetector(detector.name);
+        if (this.context.getDetector(detector.name) === detector) {
+          this.context.unregisterDetector(detector.name);
+        }
       }
 
       await plugin.uninstall?.();
@@ -52,6 +63,28 @@ export class PluginManagerImpl implements PluginManager {
       throw new Error(`Failed to remove plugin '${pluginName}': ${String(error)}`, {
         cause: error,
       });
+    }
+  }
+
+  /**
+   * Undoes the registrations of a plugin whose install failed: each of its detectors that
+   * is still registered is removed, and a detector it replaced is registered again.
+   * Registrations made meanwhile by other plugins are left alone.
+   */
+  private rollbackDetectors(
+    detectors: Detector[],
+    replaced: Map<string, Detector | undefined>,
+  ): void {
+    for (const detector of detectors) {
+      if (this.context.getDetector(detector.name) !== detector) {
+        continue;
+      }
+      const previous = replaced.get(detector.name);
+      if (previous && previous !== detector) {
+        this.context.registerDetector(previous);
+      } else {
+        this.context.unregisterDetector(detector.name);
+      }
     }
   }
 

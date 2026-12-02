@@ -1,5 +1,6 @@
 import { PluginManagerImpl } from '../../../src/plugins/manager';
 import { BasePlugin } from '../../../src/plugins/base';
+import { BaseDetector } from '../../../src/core/detector';
 import type { Plugin, PluginContext } from '../../../src/types/plugin';
 
 // Mock plugin for testing
@@ -504,6 +505,74 @@ describe('PluginManagerImpl', () => {
 
       expect(manager2.get('mock-plugin')).toBe(plugin);
       expect(manager1.getAll()).toEqual(manager2.getAll());
+    });
+  });
+
+  describe('detector ownership', () => {
+    class NamedDetector extends BaseDetector<string> {
+      constructor(public readonly name: string) {
+        super({ cache: false });
+      }
+      protected performDetection(): string {
+        return this.name;
+      }
+    }
+
+    class DetectorPlugin extends BasePlugin {
+      public readonly version = '1.0.0';
+      constructor(
+        public readonly name: string,
+        public readonly detectors: NamedDetector[],
+        private readonly gate?: Promise<void>,
+        private readonly fail = false,
+      ) {
+        super();
+      }
+      protected override async onInstall(): Promise<void> {
+        await this.gate;
+        if (this.fail) {
+          throw new Error('onInstall failed');
+        }
+      }
+    }
+
+    it('unregisters the detectors of a plugin whose install failed', async () => {
+      const context = manager.getContext();
+      const keep = new DetectorPlugin('keep', [new NamedDetector('shared')]);
+      await manager.use(keep);
+
+      let release!: () => void;
+      const gate = new Promise<void>((resolve) => (release = resolve));
+      const failing = manager.use(
+        new DetectorPlugin(
+          'bad',
+          [new NamedDetector('bad-d'), new NamedDetector('shared')],
+          gate,
+          true,
+        ),
+      );
+      const other = new DetectorPlugin('other', [new NamedDetector('other-d')]);
+      await manager.use(other);
+      release();
+
+      await expect(failing).rejects.toThrow("Failed to install plugin 'bad'");
+      expect(context.getDetector('bad-d')).toBeUndefined();
+      expect(context.getDetector('shared')).toBe(keep.detectors[0]);
+      expect(context.getDetector('other-d')).toBe(other.detectors[0]);
+    });
+
+    it('does not unregister a same-name detector that another plugin registered later', async () => {
+      const context = manager.getContext();
+      const a = new DetectorPlugin('a', [new NamedDetector('x')]);
+      const b = new DetectorPlugin('b', [new NamedDetector('x')]);
+      await manager.use(a);
+      await manager.use(b);
+
+      await manager.remove('a');
+
+      expect(context.getDetector('x')).toBe(b.detectors[0]);
+      await manager.remove('b');
+      expect(context.getDetector('x')).toBeUndefined();
     });
   });
 });
