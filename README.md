@@ -41,7 +41,7 @@ console.log(info);
 ## TypeScript Usage
 
 ```typescript
-import env, { EnvironmentDetector, EnvironmentInfo } from '@oxog/environment-detector';
+import env, { EnvironmentDetector, type EnvironmentInfo } from '@oxog/environment-detector';
 
 // Use default instance
 if (env.isContainer) {
@@ -274,13 +274,13 @@ environment-detector --help
 Create custom detectors using the plugin system:
 
 ```typescript
-import { BasePlugin, BaseDetector } from '@oxog/environment-detector';
+import { BasePlugin, BaseDetector, EnvironmentDetector } from '@oxog/environment-detector';
 
 class CustomDetector extends BaseDetector<{ isCustom: boolean }> {
   public readonly name = 'custom';
   
   protected performDetection() {
-    return { isCustom: process.env.CUSTOM_ENV === 'true' };
+    return { isCustom: process.env['CUSTOM_ENV'] === 'true' };
   }
 }
 

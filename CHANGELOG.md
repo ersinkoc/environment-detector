@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+### Documentation
+
+- README: the Plugin System example used `EnvironmentDetector` without importing it (TS2304: Cannot find name 'EnvironmentDetector'); it is now imported with `BasePlugin` and `BaseDetector`. The TypeScript Usage example imports `EnvironmentInfo` with `type`, as projects with `verbatimModuleSyntax` require (TS1484), and the plugin's detector reads `process.env['CUSTOM_ENV']`, which also compiles under `noPropertyAccessFromIndexSignature`.
+
+### Internal
+
+- Every TypeScript/JavaScript example of the README runs as a test (`tests/readme/`) against a faked host (empty `process.env`, a virtual file system, a fixed Linux `os`, uid and Node.js version), with a drift guard that fails when a README example changes without the test and checks that every name the README imports is exported.
+
 ## [1.3.0] - 2026-12-02
 
 ### Added
