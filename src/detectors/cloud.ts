@@ -163,8 +163,8 @@ export class CloudDetector extends BaseDetector<CloudInfo> {
       }
       return Boolean(
         globals.CloudflareWorker ||
-          globals.MINIFLARE ||
-          globals.navigator?.userAgent === 'Cloudflare-Workers',
+        globals.MINIFLARE ||
+        globals.navigator?.userAgent === 'Cloudflare-Workers',
       );
     } catch {
       // Exotic globals (getters that throw) mean "not detected".

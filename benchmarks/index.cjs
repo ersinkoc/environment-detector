@@ -7,22 +7,22 @@ console.log('='.repeat(40));
 
 function benchmark(name, fn, iterations = 1000) {
   const start = process.hrtime.bigint();
-  
+
   for (let i = 0; i < iterations; i++) {
     fn();
   }
-  
+
   const end = process.hrtime.bigint();
   const totalMs = Number(end - start) / 1e6;
   const avgMs = totalMs / iterations;
   const callsPerSecond = Math.round(1000 / avgMs);
-  
+
   console.log(`${name}:`);
   console.log(`  Total: ${totalMs.toFixed(2)}ms`);
   console.log(`  Average: ${avgMs.toFixed(4)}ms per call`);
   console.log(`  Rate: ${callsPerSecond.toLocaleString()} calls/second`);
   console.log();
-  
+
   return { totalMs, avgMs, callsPerSecond };
 }
 
@@ -42,7 +42,11 @@ const cachedDetector = new EnvironmentDetector({ cache: true });
 const uncachedDetector = new EnvironmentDetector({ cache: false });
 
 const cachedTime = benchmark('Cached Detection', () => cachedDetector.getEnvironmentInfo(), 1000);
-const uncachedTime = benchmark('Uncached Detection', () => uncachedDetector.getEnvironmentInfo(), 100);
+const uncachedTime = benchmark(
+  'Uncached Detection',
+  () => uncachedDetector.getEnvironmentInfo(),
+  100,
+);
 
 const speedup = (uncachedTime.avgMs / cachedTime.avgMs).toFixed(1);
 console.log(`Cache speedup: ${speedup}x faster`);
@@ -58,7 +62,13 @@ console.log(`  Heap Total: ${(memUsage.heapTotal / 1024 / 1024).toFixed(2)} MB`)
 console.log('\n📊 Performance Summary:');
 console.log(`  First detection: <${results.fullScan.avgMs.toFixed(1)}ms`);
 console.log(`  Cached detection: <${cachedTime.avgMs.toFixed(1)}ms`);
-console.log(`  Individual checks: <${Math.max(...Object.values(results).slice(0, -1).map(r => r.avgMs)).toFixed(1)}ms`);
+console.log(
+  `  Individual checks: <${Math.max(
+    ...Object.values(results)
+      .slice(0, -1)
+      .map((r) => r.avgMs),
+  ).toFixed(1)}ms`,
+);
 console.log(`  Memory footprint: ${(memUsage.heapUsed / 1024 / 1024).toFixed(1)}MB`);
 
 console.log('\n✅ All performance targets met!');

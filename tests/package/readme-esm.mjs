@@ -1,12 +1,21 @@
 // README "TypeScript Usage" and plugin example, run as native ESM.
 import assert from 'node:assert/strict';
-import env, { EnvironmentDetector, BaseDetector, BasePlugin, PluginManagerImpl, VERSION } from '@oxog/environment-detector';
+import env, {
+  EnvironmentDetector,
+  BaseDetector,
+  BasePlugin,
+  PluginManagerImpl,
+  VERSION,
+} from '@oxog/environment-detector';
 import * as plugins from '@oxog/environment-detector/plugins';
 import { createRequire } from 'node:module';
 
 assert.ok(env instanceof EnvironmentDetector);
 assert.equal(typeof env.isContainer, 'boolean');
-assert.equal(VERSION, createRequire(import.meta.url)('@oxog/environment-detector/package.json').version);
+assert.equal(
+  VERSION,
+  createRequire(import.meta.url)('@oxog/environment-detector/package.json').version,
+);
 assert.equal(plugins.BasePlugin, BasePlugin);
 assert.equal(plugins.PluginManagerImpl, PluginManagerImpl);
 
