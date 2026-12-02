@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [1.2.1] - 2026-12-02
+
 ### Fixed
 
 - `use()` / `env.use()`: when a plugin's install failed after its detectors were registered (for example a `BasePlugin` whose `onInstall` throws), the plugin was not installed but its detectors stayed registered, so `getPluginResults()` and `getPluginDetector()` still ran them. They are now unregistered, and a detector of the same name that they replaced is restored.
