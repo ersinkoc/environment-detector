@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- **Environment variables with surrounding whitespace**: `mode` was `'development'` when `NODE_ENV` was `production ` (Windows `set NODE_ENV=production && node app` keeps the space) or `production\r` (an env file with CRLF line endings, e.g. `docker run --env-file`), and CI providers detected from a boolean variable (`GITHUB_ACTIONS`, `GITLAB_CI`, `TRAVIS`, `CIRCLECI`, `TF_BUILD`, `APPVEYOR`) were reported as `unknown` for values such as `true\r`. Values are now trimmed before they are compared.
+
 ## [1.3.1] - 2026-12-02
 
 ### Documentation

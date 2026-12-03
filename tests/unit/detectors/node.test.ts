@@ -127,6 +127,14 @@ describe('EnvironmentModeDetector', () => {
       expect(result).toBe('production');
     });
 
+    it('ignores surrounding whitespace in NODE_ENV (was: development)', () => {
+      // `set NODE_ENV=production && node app` on Windows, or a CRLF env file
+      for (const value of ['production ', 'production\r', '\tPRODUCTION\r\n']) {
+        mockProcessUtils.getEnv.mockReturnValue(value);
+        expect(new EnvironmentModeDetector({ cache: false }).detect()).toBe('production');
+      }
+    });
+
     it('should handle mixed case NODE_ENV values', () => {
       mockProcessUtils.getEnv.mockReturnValue('Development');
 

@@ -102,6 +102,15 @@ describe('Process utils', () => {
       expect(result).toBe(true);
     });
 
+    it('ignores surrounding whitespace such as a CRLF line ending (was: false)', () => {
+      process.env['BOOL_VAR'] = 'true\r';
+      expect(getEnvBoolean('BOOL_VAR')).toBe(true);
+      process.env['BOOL_VAR'] = ' 1 ';
+      expect(getEnvBoolean('BOOL_VAR')).toBe(true);
+      process.env['BOOL_VAR'] = 'false\r';
+      expect(getEnvBoolean('BOOL_VAR', true)).toBe(false);
+    });
+
     it('should return true for "1" value', () => {
       process.env['BOOL_VAR'] = '1';
 

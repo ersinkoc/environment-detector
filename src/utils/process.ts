@@ -14,7 +14,9 @@ export function getEnvBoolean(key: string, defaultValue = false): boolean {
   if (!value) {
     return defaultValue;
   }
-  return value.toLowerCase() === 'true' || value === '1';
+  // Surrounding whitespace (a CRLF env file leaves "true\r") does not change the meaning.
+  const normalized = value.trim().toLowerCase();
+  return normalized === 'true' || normalized === '1';
 }
 
 export function execSync(command: string): string | null {

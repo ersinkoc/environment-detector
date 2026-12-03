@@ -27,7 +27,8 @@ export class EnvironmentModeDetector extends BaseDetector<EnvironmentMode> {
   public readonly name = 'mode';
 
   protected performDetection(): EnvironmentMode {
-    const nodeEnv = getEnv('NODE_ENV')?.toLowerCase();
+    // Trimmed: `set NODE_ENV=production && node app` (Windows) or a CRLF env file adds whitespace
+    const nodeEnv = getEnv('NODE_ENV')?.trim().toLowerCase();
 
     switch (nodeEnv) {
       case NODE_ENV_VALUES.PRODUCTION:
