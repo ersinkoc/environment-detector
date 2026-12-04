@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [1.3.2] - 2026-12-04
+
 ### Changed
 
 - **`isElevated` on Unix means the process runs as root**: it was also `true` for any member of the `sudo`, `wheel`, `admin` or `root` group, so an ordinary process of most desktop users (Ubuntu's `sudo` group, macOS's `admin` group) reported elevated privileges and the `elevated` CLI check passed without `sudo`. On Unix it is now `true` only when the effective UID is 0 (`process.geteuid()`, falling back to `process.getuid()`), which also covers setuid-root processes; on Windows it is still an elevated process. `isAdmin` still reports the group membership (allowed to elevate).
