@@ -82,8 +82,18 @@ export interface NodeInfo {
 }
 
 export interface PrivilegeInfo {
+  /**
+   * The process runs with administrator rights right now: on Unix its effective uid is 0
+   * (root, `sudo`, a setuid binary); on Windows it is an elevated process. Merely belonging
+   * to the sudo/wheel/admin group does not count.
+   */
   isElevated: boolean;
+  /** The process's real uid is 0 (Unix). */
   isRoot: boolean;
+  /**
+   * Unix: root, or a member of the `sudo`, `wheel`, `admin` or `root` group (allowed to
+   * elevate, not necessarily elevated). Windows: an elevated administrator process.
+   */
   isAdmin: boolean;
   uid?: number;
   gid?: number;

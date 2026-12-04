@@ -203,9 +203,9 @@ describe('README examples', () => {
     env.isCI           // CI/CD environment
     env.isCloud        // Cloud platform
     env.isServerless   // Serverless environment
-    env.isElevated     // Elevated privileges
-    env.isRoot         // Root user
-    env.isAdmin        // Administrator
+    env.isElevated     // Running elevated (Unix: effective UID 0; Windows: elevated process)
+    env.isRoot         // Root user (real UID 0)
+    env.isAdmin        // Administrator (Unix: root or sudo/wheel/admin/root group member)
 
     // Methods
     env.getEnvironmentInfo()      // Get complete info object
@@ -277,6 +277,7 @@ describe('README examples', () => {
 
   it('API Reference: privileges (root, admin group)', () => {
     vi.spyOn(process, 'getuid').mockReturnValue(0);
+    vi.spyOn(process, 'geteuid').mockReturnValue(0);
     expect([env.isRoot, env.isAdmin, env.isElevated]).toEqual([true, true, true]);
   });
 

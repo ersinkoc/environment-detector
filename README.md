@@ -96,9 +96,14 @@ const info: EnvironmentInfo = detector.getEnvironmentInfo();
 - **Cloudflare Workers** - Runtime-specific detection
 
 ### User Privileges
-- **Elevated Privileges** (`isElevated`) - Admin/root access
-- **Root User** (`isRoot`) - Unix root user (UID 0)
-- **Administrator** (`isAdmin`) - Windows administrator or Unix sudo access
+- **Elevated Privileges** (`isElevated`) - the process runs with administrator rights right
+  now: effective UID 0 on Unix (run as root, with `sudo`, or as a setuid-root binary), an
+  elevated process on Windows. Being a member of the `sudo`/`wheel`/`admin` group is not
+  enough: an ordinary process of such a user is not elevated.
+- **Root User** (`isRoot`) - Unix root user (real UID 0)
+- **Administrator** (`isAdmin`) - Windows elevated administrator, or on Unix root or a member
+  of the `sudo`, `wheel`, `admin` or `root` group (allowed to elevate, not necessarily
+  elevated)
 
 ## API Reference
 
@@ -119,9 +124,9 @@ env.isContainer    // Any container environment
 env.isCI           // CI/CD environment
 env.isCloud        // Cloud platform
 env.isServerless   // Serverless environment
-env.isElevated     // Elevated privileges
-env.isRoot         // Root user
-env.isAdmin        // Administrator
+env.isElevated     // Running elevated (Unix: effective UID 0; Windows: elevated process)
+env.isRoot         // Root user (real UID 0)
+env.isAdmin        // Administrator (Unix: root or sudo/wheel/admin/root group member)
 
 // Methods
 env.getEnvironmentInfo()      // Get complete info object

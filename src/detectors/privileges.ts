@@ -1,7 +1,7 @@
 import * as os from 'os';
 import type { PrivilegeInfo } from '@/types';
 import { BaseDetector } from '@/core/detector';
-import { getUID, getGID, getUsername, isRoot, execSync } from '@/utils/process';
+import { getUID, getGID, getUsername, isRoot, isEffectiveRoot, execSync } from '@/utils/process';
 
 const UNIX_ADMIN_GROUPS = new Set(['admin', 'sudo', 'wheel', 'root']);
 
@@ -15,7 +15,10 @@ export class PrivilegeDetector extends BaseDetector<PrivilegeInfo> {
     const username = getUsername();
     const isRootUser = isRoot();
     const isAdminUser = this.isAdmin(platform);
-    const isElevated = isRootUser || isAdminUser;
+    // Elevated means this process runs with administrator rights right now: an elevated
+    // process on Windows (`net session` succeeds), effective uid 0 elsewhere. Being allowed
+    // to elevate (membership of sudo/wheel/admin, reported by isAdmin) is not elevation.
+    const isElevated = platform === 'win32' ? isAdminUser : isEffectiveRoot();
 
     return {
       isElevated,

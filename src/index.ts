@@ -136,6 +136,11 @@ class EnvironmentDetector {
     return this.run(this.cloudDetector).isServerless;
   }
 
+  /**
+   * True when the process runs with administrator rights: effective uid 0 on Unix, an
+   * elevated process on Windows. Membership of the sudo/wheel/admin group is not enough
+   * (see `isAdmin`).
+   */
   public get isElevated(): boolean {
     this.assertSyncMode('isElevated getter');
     return this.run(this.privilegeDetector).isElevated;

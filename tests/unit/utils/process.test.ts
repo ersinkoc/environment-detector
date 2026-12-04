@@ -11,6 +11,7 @@ import {
   getGID,
   getUsername,
   isRoot,
+  isEffectiveRoot,
   parseNodeVersion,
 } from '../../../src/utils/process';
 
@@ -21,6 +22,7 @@ describe('Process utils', () => {
   const originalEnv = process.env;
   const originalGetuid = process.getuid;
   const originalGetgid = process.getgid;
+  const originalGeteuid = process.geteuid;
 
   beforeEach(() => {
     vi.clearAllMocks();
@@ -31,6 +33,7 @@ describe('Process utils', () => {
     process.env = originalEnv;
     process.getuid = originalGetuid;
     process.getgid = originalGetgid;
+    process.geteuid = originalGeteuid;
   });
 
   describe('getEnv', () => {
@@ -351,6 +354,27 @@ describe('Process utils', () => {
       const result = isRoot();
 
       expect(result).toBe(false);
+    });
+  });
+
+  describe('isEffectiveRoot', () => {
+    it('uses the effective uid', () => {
+      process.getuid = vi.fn().mockReturnValue(1000);
+      process.geteuid = vi.fn().mockReturnValue(0);
+      expect(isEffectiveRoot()).toBe(true);
+
+      process.getuid = vi.fn().mockReturnValue(0);
+      process.geteuid = vi.fn().mockReturnValue(1000);
+      expect(isEffectiveRoot()).toBe(false);
+    });
+
+    it('falls back to getuid, and is false when neither exists', () => {
+      process.geteuid = undefined;
+      process.getuid = vi.fn().mockReturnValue(0);
+      expect(isEffectiveRoot()).toBe(true);
+
+      process.getuid = undefined;
+      expect(isEffectiveRoot()).toBe(false);
     });
   });
 

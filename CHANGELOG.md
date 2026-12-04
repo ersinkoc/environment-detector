@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Changed
+
+- **`isElevated` on Unix means the process runs as root**: it was also `true` for any member of the `sudo`, `wheel`, `admin` or `root` group, so an ordinary process of most desktop users (Ubuntu's `sudo` group, macOS's `admin` group) reported elevated privileges and the `elevated` CLI check passed without `sudo`. On Unix it is now `true` only when the effective UID is 0 (`process.geteuid()`, falling back to `process.getuid()`), which also covers setuid-root processes; on Windows it is still an elevated process. `isAdmin` still reports the group membership (allowed to elevate).
+
 ### Fixed
 
 - **Environment variables with surrounding whitespace**: `mode` was `'development'` when `NODE_ENV` was `production ` (Windows `set NODE_ENV=production && node app` keeps the space) or `production\r` (an env file with CRLF line endings, e.g. `docker run --env-file`), and CI providers detected from a boolean variable (`GITHUB_ACTIONS`, `GITLAB_CI`, `TRAVIS`, `CIRCLECI`, `TF_BUILD`, `APPVEYOR`) were reported as `unknown` for values such as `true\r`. Values are now trimmed before they are compared.

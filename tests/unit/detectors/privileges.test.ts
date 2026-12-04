@@ -21,6 +21,7 @@ describe('PrivilegeDetector', () => {
     mockProcessUtils.getGID.mockReturnValue(1000);
     mockProcessUtils.getUsername.mockReturnValue('testuser');
     mockProcessUtils.isRoot.mockReturnValue(false);
+    mockProcessUtils.isEffectiveRoot.mockReturnValue(false);
     mockProcessUtils.execSync.mockReturnValue(null);
   });
 
@@ -82,6 +83,7 @@ describe('PrivilegeDetector', () => {
 
     it('should detect root user', () => {
       mockProcessUtils.isRoot.mockReturnValue(true);
+      mockProcessUtils.isEffectiveRoot.mockReturnValue(true);
       mockProcessUtils.getUID.mockReturnValue(0);
       mockProcessUtils.getUsername.mockReturnValue('root');
 
@@ -94,7 +96,7 @@ describe('PrivilegeDetector', () => {
       expect(result.username).toBe('root');
     });
 
-    it('should detect admin user in sudo group', () => {
+    it('should detect admin user in sudo group (allowed to elevate, not elevated)', () => {
       mockProcessUtils.execSync.mockImplementation((cmd) => {
         if (cmd === 'groups') {
           return 'testuser adm cdrom sudo dip plugdev lpadmin sambashare';
@@ -106,7 +108,22 @@ describe('PrivilegeDetector', () => {
 
       expect(result.isRoot).toBe(false);
       expect(result.isAdmin).toBe(true);
-      expect(result.isElevated).toBe(true);
+      expect(result.isElevated).toBe(false);
+    });
+
+    it('isElevated follows the effective uid, not group membership (regression)', () => {
+      // A sudo/wheel member running normally is not elevated
+      mockProcessUtils.execSync.mockImplementation((cmd) =>
+        cmd === 'groups' ? 'alice wheel sudo admin' : null,
+      );
+      expect((detector.detect() as PrivilegeInfo).isElevated).toBe(false);
+
+      // A setuid-root process (real uid 1000, effective uid 0) is elevated
+      mockProcessUtils.execSync.mockReturnValue(null);
+      mockProcessUtils.isEffectiveRoot.mockReturnValue(true);
+      const setuid = detector.detect() as PrivilegeInfo;
+      expect(setuid.isElevated).toBe(true);
+      expect(setuid.isRoot).toBe(false);
     });
 
     it('should detect admin user in admin group', () => {
@@ -214,7 +231,7 @@ describe('PrivilegeDetector', () => {
       const result = detector.detect() as PrivilegeInfo;
 
       expect(result.isAdmin).toBe(true);
-      expect(result.isElevated).toBe(true);
+      expect(result.isElevated).toBe(false);
     });
 
     it('should handle macOS root user', () => {
@@ -242,6 +259,7 @@ describe('PrivilegeDetector', () => {
 
     it('should still detect root on unknown platforms', () => {
       mockProcessUtils.isRoot.mockReturnValue(true);
+      mockProcessUtils.isEffectiveRoot.mockReturnValue(true);
       mockProcessUtils.getUID.mockReturnValue(0);
 
       const result = detector.detect() as PrivilegeInfo;

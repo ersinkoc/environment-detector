@@ -70,6 +70,16 @@ export function isRoot(): boolean {
   return getUID() === 0;
 }
 
+/**
+ * True when this process runs with root privileges: its effective uid is 0
+ * (`process.geteuid()`, falling back to `process.getuid()`). Always false where neither
+ * exists (Windows).
+ */
+export function isEffectiveRoot(): boolean {
+  const euid = process.geteuid ? process.geteuid() : getUID();
+  return euid === 0;
+}
+
 export function parseNodeVersion(): {
   version: string;
   major: number;
