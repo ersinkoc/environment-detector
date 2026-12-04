@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [1.3.3] - 2026-12-04
+
 ### Fixed
 
 - **`CI=false` opts out of CI detection**: setting `CI` to `false`, `0` or an empty value only stopped `CI` itself from counting, so inside a CI job (`GITHUB_ACTIONS`, `JENKINS_URL`, `BUILD_NUMBER`, …) `CI=false npm start` still reported `isCI: true` and `--check ci` still passed. `CI=false` and `CI=0` are now an explicit opt-out that overrides every other CI variable, as in ci-info. An unset or empty `CI` changes nothing.
