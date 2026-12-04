@@ -31,6 +31,32 @@ describe('CIDetector (documented provider variables)', () => {
       expect(detect().isCI).toBe(false);
     });
 
+    describe.each([['false'], ['0'], ['FALSE'], [' false ']])(
+      'CI=%j is an explicit opt-out',
+      (value) => {
+        it.each<[string, Record<string, string>]>([
+          ['GitHub Actions', { GITHUB_ACTIONS: 'true', GITHUB_EVENT_NAME: 'pull_request' }],
+          ['Jenkins', { JENKINS_URL: 'https://ci.example/', BUILD_NUMBER: '3' }],
+          ['Azure Pipelines', { TF_BUILD: 'True' }],
+          ['CONTINUOUS_INTEGRATION', { CONTINUOUS_INTEGRATION: 'true' }],
+          ['CI_NAME', { CI_NAME: 'codeship' }],
+        ])('overrides %s', (_label, vars) => {
+          setEnv({ ...vars, CI: value });
+          expect(detect()).toEqual({ isCI: false });
+        });
+      },
+    );
+
+    it('an unset CI does not opt out of provider detection', () => {
+      setEnv({ GITHUB_ACTIONS: 'true' });
+      expect(detect()).toMatchObject({ isCI: true, provider: 'github-actions' });
+    });
+
+    it('an empty CI does not opt out of provider detection', () => {
+      setEnv({ GITHUB_ACTIONS: 'true', CI: '' });
+      expect(detect()).toMatchObject({ isCI: true, provider: 'github-actions' });
+    });
+
     it('uses CI_NAME as the display name for unknown providers', () => {
       setEnv({ CI: 'true', CI_NAME: 'codeship' });
       expect(detect().name).toBe('codeship');

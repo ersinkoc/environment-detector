@@ -16,6 +16,17 @@ function isCIValue(value: string | undefined): boolean {
   return normalized !== '' && normalized !== 'false' && normalized !== '0';
 }
 
+/**
+ * `CI` set to "false" or "0" is an explicit opt-out: the process is not treated
+ * as CI even on a CI runner (e.g. `CI=false npm start` inside a GitHub Actions
+ * job). Like ci-info's `CI=false`, it overrides every other variable,
+ * provider-specific ones included. An unset or empty `CI` is not an opt-out.
+ */
+function isCIOptOut(value: string | undefined): boolean {
+  const normalized = value?.trim().toLowerCase();
+  return normalized === 'false' || normalized === '0';
+}
+
 export class CIDetector extends BaseDetector<CIInfo> {
   public readonly name = 'ci';
 
@@ -39,6 +50,10 @@ export class CIDetector extends BaseDetector<CIInfo> {
   }
 
   private detectCI(): boolean {
+    if (isCIOptOut(getEnv(CI_ENV_VARS.CI))) {
+      return false;
+    }
+
     // Check common CI environment variables
     if (
       isCIValue(getEnv(CI_ENV_VARS.CI)) ||

@@ -84,6 +84,8 @@ const info: EnvironmentInfo = detector.getEnvironmentInfo();
 - **TeamCity** - `TEAMCITY_VERSION`
 - **Other providers** - any non-empty `CI` other than `false`/`0` (e.g. `CI=woodpecker`), `CONTINUOUS_INTEGRATION`, `BUILD_NUMBER` or `CI_NAME` (reported as provider `unknown`)
 
+**Opting out:** `CI=false` or `CI=0` (case-insensitive) means "not CI" and overrides every other variable, provider-specific ones included, so `CI=false npm start` inside a GitHub Actions job reports `isCI: false` (as with [ci-info](https://github.com/watson/ci-info), which honours `CI=false`). Only `CI` opts out; when it is unset or empty, the variables above still detect CI.
+
 `isPR` uses each provider's documented pull request variables (e.g. `GITHUB_EVENT_NAME` `pull_request`/`pull_request_target`, `CODEBUILD_WEBHOOK_TRIGGER=pr/<n>`).
 
 ### Cloud Platforms
